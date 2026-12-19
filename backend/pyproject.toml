@@ -1,0 +1,28 @@
+[project]
+name = "fumian-nanjing-backend"
+version = "4.1.0"
+description = "赴面·南京：确定性政策核验与即时重算后端"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "httpx>=0.27,<1",
+    "mcp>=2.3,<3",
+    "pydantic>=2.10,<3",
+    "tzdata>=2024.1",
+    "uvicorn>=0.32,<1",
+]
+
+[project.optional-dependencies]
+graph = ["langgraph>=1,<2"]
+mcp = []  # 兼容原有安装入口，HTTP 社区客户端已需要 SDK。
+test = [
+    "pytest>=8,<10",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

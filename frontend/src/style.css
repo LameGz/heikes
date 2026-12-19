@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* 赴面 · 南京 v5.0 — Leonxlnx/taste-skill 金陵杂志级暖纸美学 (Warm Archival Editorial) */
+:root {
+  color-scheme: light;
+  --paper: #F6F4EF;
+  --surface: #FFFFFF;
+  --stone: #EFECE4;
+  --stone-hover: #E7E2D8;
+  --hairline: #E4DFD4;
+  --hairline-strong: #CEC7B9;
+  --ink: #161614;
+  --ink-secondary: #534F49;
+  --ink-muted: #888278;
+  /* 唯一克制建筑主色：金陵深松绿（低饱和，零霓虹，零渐变紫蓝） */
+  --pine: #194A3E;
+  --pine-hover: #133A31;
+  --pine-soft: #E9F1EE;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 衬线展示标题（大字高反差、杂志刊头感） */
+.font-editorial {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+/* 精确等宽数字（公里、金额、气温、时刻） */
+.font-mono-num,
+.tabular-nums {
+  font-family: "JetBrains Mono", "Plus Jakarta Sans", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 极克制的单一画廊卡片（仅用于极少数焦点击中物，绝不嵌套套娃） */
+.editorial-sheet {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(22, 22, 20, 0.03), 0 12px 32px rgba(22, 22, 20, 0.04);
+}
+
+.editorial-input {
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  color: var(--ink);
+  transition: border-color 160ms var(--ease-editorial), box-shadow 160ms var(--ease-editorial);
+}
+
+.editorial-input:focus {
+  outline: none;
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px rgba(25, 74, 62, 0.1);
+}
+
+.btn-pine {
+  background-color: var(--pine);
+  color: #FFFFFF;
+  transition: background-color 160ms var(--ease-editorial), transform 140ms var(--ease-editorial);
+}
+
+.btn-pine:hover:not(:disabled) {
+  background-color: var(--pine-hover);
+  transform: translateY(-1px);
+}
+
+.btn-ink {
+  background-color: var(--ink);
+  color: #FFFFFF;
+  transition: background-color 160ms var(--ease-editorial), transform 140ms var(--ease-editorial);
+}
+
+.btn-ink:hover:not(:disabled) {
+  background-color: #2C2B28;
+  transform: translateY(-1px);
+}
+
+.btn-stone {
+  background-color: transparent;
+  border: 1px solid var(--hairline-strong);
+  color: var(--ink);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn-stone:hover:not(:disabled) {
+  background-color: var(--stone);
+  border-color: #B9B1A2;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D5CFC3;
+  border-radius: 9999px;
+}
+
+.leaflet-container {
+  background: #EFECE4 !important;
+  font-family: inherit;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  border: 1px solid #E4DFD4;
+  box-shadow: 0 12px 28px rgba(22, 22, 20, 0.12) !important;
+}

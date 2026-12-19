@@ -1,0 +1,171 @@
+{
+  "version": "demo-20261219.1",
+  "fixtures": [
+    {
+      "id": "nanjing_yunmicheng_interview",
+      "marker": "【演示样本】",
+      "source": "demo",
+      "allow_remote_extract": false,
+      "context": {
+        "city": "nanjing",
+        "purpose": "interview",
+        "arrival_at": "2026-12-19T17:00:00+08:00",
+        "event_at": "2026-12-21T10:00:00+08:00",
+        "boarding_at": "2026-12-21T08:00:00+08:00",
+        "destination": "yunmicheng",
+        "arrival_hub": "南京南站",
+        "needs_lodging": true,
+        "check_in": "2026-12-20",
+        "days": 2,
+        "tier": "B",
+        "eligibility": {
+          "work": "job_search",
+          "first_visit": true,
+          "age_band": "under35",
+          "degree": "college_plus",
+          "full_time": true,
+          "grad": "within3",
+          "local_school": false,
+          "graduated_and_left": null,
+          "family_owns": false,
+          "family_rents": false,
+          "family_dorm": false,
+          "quota_year": 2026,
+          "applications": 0,
+          "used_a": 0,
+          "used_b": 0
+        }
+      },
+      "raw_post_text": "【演示样本】月租1200，加我微信直接安排。宁青驿站随便免费住30天。现在还能领1000元面试补贴。地铁10分钟直达云密城。天隆寺出来天天有免费接驳车。穿拖鞋面试也能过。",
+      "expected_claims": [
+        {
+          "start": 6,
+          "end": 12,
+          "quote": "月租1200",
+          "subject": "月租",
+          "kind": "housing_policy",
+          "predicate": "price",
+          "polarity": "affirm",
+          "value": 1200,
+          "unit": "CNY_month",
+          "scope": "unspecified",
+          "conditions": []
+        },
+        {
+          "start": 13,
+          "end": 21,
+          "quote": "加我微信直接安排",
+          "subject": "站外联系方式",
+          "kind": "ad_lead",
+          "predicate": "contact",
+          "polarity": "affirm",
+          "scope": "unspecified",
+          "conditions": []
+        },
+        {
+          "start": 22,
+          "end": 34,
+          "quote": "宁青驿站随便免费住30天",
+          "subject": "宁青驿站",
+          "kind": "housing_policy",
+          "predicate": "stay",
+          "polarity": "affirm",
+          "value": 30,
+          "unit": "day",
+          "scope": "continuous",
+          "conditions": []
+        },
+        {
+          "start": 35,
+          "end": 49,
+          "quote": "现在还能领1000元面试补贴",
+          "subject": "南京面试补贴",
+          "kind": "subsidy_policy",
+          "predicate": "benefit",
+          "polarity": "affirm",
+          "value": 1000,
+          "unit": "CNY",
+          "scope": "unspecified",
+          "conditions": []
+        },
+        {
+          "start": 50,
+          "end": 61,
+          "quote": "地铁10分钟直达云密城",
+          "subject": "云密城通勤",
+          "kind": "commute_estimate",
+          "predicate": "duration",
+          "polarity": "affirm",
+          "value": 10,
+          "unit": "minute",
+          "scope": "unspecified",
+          "origin": null,
+          "destination": "云密城",
+          "mode": "metro",
+          "conditions": []
+        },
+        {
+          "start": 50,
+          "end": 61,
+          "quote": "地铁10分钟直达云密城",
+          "subject": "云密城通勤",
+          "kind": "commute_estimate",
+          "predicate": "direct",
+          "polarity": "affirm",
+          "scope": "unspecified",
+          "origin": null,
+          "destination": "云密城",
+          "mode": "metro",
+          "conditions": []
+        },
+        {
+          "start": 62,
+          "end": 75,
+          "quote": "天隆寺出来天天有免费接驳车",
+          "subject": "软件谷接驳专线",
+          "kind": "shuttle_transit",
+          "predicate": "service",
+          "polarity": "affirm",
+          "scope": "unspecified",
+          "origin": "天隆寺",
+          "destination": "云密城",
+          "mode": "shuttle",
+          "conditions": []
+        },
+        {
+          "start": 62,
+          "end": 75,
+          "quote": "天隆寺出来天天有免费接驳车",
+          "subject": "软件谷接驳专线",
+          "kind": "shuttle_transit",
+          "predicate": "frequency",
+          "polarity": "affirm",
+          "scope": "daily",
+          "origin": "天隆寺",
+          "destination": "云密城",
+          "mode": "shuttle",
+          "conditions": []
+        },
+        {
+          "start": 76,
+          "end": 84,
+          "quote": "穿拖鞋面试也能过",
+          "subject": "面试着装体验",
+          "kind": "subjective_tip",
+          "predicate": "opinion",
+          "polarity": "uncertain",
+          "scope": "unspecified",
+          "conditions": []
+        }
+      ]
+    }
+  ],
+  "unicode_case": {
+    "text": "🚇地铁10分钟直达云密城✅",
+    "quote": "地铁10分钟直达云密城",
+    "start": 1,
+    "end": 12,
+    "python_code_point_length": 13,
+    "javascript_utf16_length": 14
+  }
+}

@@ -1,0 +1,30 @@
+# Secrets & local environment
+.env
+.env.*
+backend/.env
+backend/.env.*
+**/.env
+!**/.env.example
+
+# SQLite runtime databases
+backend/data/*.db
+backend/data/*.db-*
+
+# Python caches & virtualenvs
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+backend/.pytest_cache/
+.venv/
+venv/
+
+# Node & Frontend build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local IDE / OS noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,61 @@
+{
+  "version": "local-20261219.1",
+  "status": "locked_h0_h2_baseline",
+  "index_contract": {
+    "span_text": "equal_length_redacted_original",
+    "index_unit": "unicode_code_points",
+    "slice": "[start, end)",
+    "nfkc_indexes_exported": false
+  },
+  "rules": [
+    {
+      "id": "rent_price",
+      "match": "月租1200",
+      "kind": "housing_policy",
+      "predicates": ["price"],
+      "shared_span": false
+    },
+    {
+      "id": "contact_lead",
+      "match": "加我微信直接安排",
+      "kind": "ad_lead",
+      "predicates": ["contact"],
+      "shared_span": false
+    },
+    {
+      "id": "hostel_30_days",
+      "match": "宁青驿站随便免费住30天",
+      "kind": "housing_policy",
+      "predicates": ["stay"],
+      "shared_span": false
+    },
+    {
+      "id": "subsidy_1000",
+      "match": "现在还能领1000元面试补贴",
+      "kind": "subsidy_policy",
+      "predicates": ["benefit"],
+      "shared_span": false
+    },
+    {
+      "id": "metro_duration_direct",
+      "match": "地铁10分钟直达云密城",
+      "kind": "commute_estimate",
+      "predicates": ["duration", "direct"],
+      "shared_span": true
+    },
+    {
+      "id": "shuttle_service_daily",
+      "match": "天隆寺出来天天有免费接驳车",
+      "kind": "shuttle_transit",
+      "predicates": ["service", "frequency"],
+      "shared_span": true
+    },
+    {
+      "id": "subjective_interview",
+      "match": "穿拖鞋面试也能过",
+      "kind": "subjective_tip",
+      "predicates": ["opinion"],
+      "shared_span": false
+    }
+  ]
+}

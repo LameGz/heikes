@@ -1,0 +1,271 @@
+{
+  "version": "nj-20261219.1",
+  "checked_on": "2026-12-19",
+  "sources": {
+    "N": {
+      "kind": "official",
+      "title": "如何申请入住南京市宁青驿站？",
+      "url": "https://www.nanjing.gov.cn/hdjl/hygq/202612/t20261210_6060919.html",
+      "published_on": "2026-12-10"
+    },
+    "OLD": {
+      "kind": "official",
+      "title": "对市政协十五届二次会议第0379号提案的答复",
+      "url": "https://www.nanjing.gov.cn/xxgkn/jytabljggk/2024njytabl/shizxta/202411/t20241120_5014143.html",
+      "published_on": "2024-11-20"
+    },
+    "E": {
+      "kind": "official",
+      "title": "关于整合面试补贴相关政策的公告",
+      "url": "https://rsj.nanjing.gov.cn/njsrlzyhshbzj/202412/t20241227_5043412.html",
+      "published_on": "2024-12-27"
+    },
+    "T": {
+      "kind": "official",
+      "title": "免费！AI・镜界接驳专线来了！",
+      "url": "https://www.njyh.gov.cn/ywdt/gnzx/202603/t20260320_5809182.html",
+      "published_on": "2026-03-20"
+    },
+    "S": {
+      "kind": "official",
+      "title": "南京南站“青年之家”首站服务中心揭牌",
+      "url": "https://www.nanjing.gov.cn/zt/njjsqnyhdyyzc/zxsd/202606/t20260603_5851183.html",
+      "published_on": "2026-05-28"
+    },
+    "C26": {
+      "kind": "official",
+      "title": "国务院办公厅关于2026年部分节假日安排的通知",
+      "url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html",
+      "published_on": "2025-11-04"
+    },
+    "C27": {
+      "kind": "official",
+      "title": "国务院办公厅关于2027年部分节假日安排的通知",
+      "url": "https://big5.www.gov.cn/gate/big5/www.gov.cn/zhengce/zhengceku/202611/content_7085102.htm",
+      "published_on": "2026-11-05"
+    },
+    "G": {
+      "kind": "editorial",
+      "title": "赴面编辑建议，按邀请函与现场通知确认",
+      "url": null,
+      "published_on": null
+    }
+  },
+  "calendars": {
+    "2026": {
+      "source": "C26",
+      "off": [
+        ["01-01", "01-03"],
+        ["02-15", "02-23"],
+        ["04-04", "04-06"],
+        ["05-01", "05-05"],
+        ["06-19", "06-21"],
+        ["09-25", "09-27"],
+        ["10-01", "10-07"]
+      ],
+      "makeup": [
+        "01-04",
+        "02-14",
+        "02-28",
+        "05-09",
+        "09-20",
+        "10-10"
+      ]
+    },
+    "2027": {
+      "source": "C27",
+      "off": [
+        ["01-01", "01-03"],
+        ["02-05", "02-13"],
+        ["04-03", "04-05"],
+        ["05-01", "05-05"],
+        ["06-09", "06-09"],
+        ["09-15", "09-15"],
+        ["10-01", "10-07"]
+      ],
+      "makeup": [
+        "01-31",
+        "02-14",
+        "05-08",
+        "09-26",
+        "10-09"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "NQ",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["N"],
+      "start": null,
+      "until": null,
+      "status": "documented",
+      "all_of": ["work", "graduate", "no_home", "left"],
+      "data": {
+        "type": "pool",
+        "max_apps": 3,
+        "max_units": 30,
+        "age": 35,
+        "grad_years": 3,
+        "doctoral_branch": "conditional_exempt_grad_years",
+        "entry": "我的南京或宁企通 → 南京人才 → 宁青驿站"
+      }
+    },
+    {
+      "id": "A",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["N"],
+      "start": null,
+      "until": null,
+      "status": "documented",
+      "all_of": ["quota"],
+      "data": {
+        "type": "housing",
+        "tier": "A",
+        "single": 5,
+        "annual": 15,
+        "weight": 2,
+        "pool": "NQ"
+      }
+    },
+    {
+      "id": "B",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["N"],
+      "start": null,
+      "until": null,
+      "status": "documented",
+      "all_of": ["quota"],
+      "data": {
+        "type": "housing",
+        "tier": "B",
+        "single": 10,
+        "annual": 30,
+        "weight": 1,
+        "pool": "NQ"
+      }
+    },
+    {
+      "id": "CASH",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["OLD", "E"],
+      "start": null,
+      "until": "2025-01-01",
+      "status": "expired",
+      "all_of": ["before_stop"],
+      "data": {
+        "type": "benefit",
+        "yuan": 1000,
+        "one_off": true,
+        "audience": "原南京市外地高校毕业生来宁到企业求职面试政策"
+      }
+    },
+    {
+      "id": "AI",
+      "version": 1,
+      "kind": "transit",
+      "sources": ["T"],
+      "start": "2026-03-20",
+      "until": null,
+      "status": "documented",
+      "all_of": ["venue", "workday", "in_window"],
+      "data": {
+        "origin": "天隆寺地铁站3号口附近（菩提路）",
+        "alight": "云密路北",
+        "destination": "云密城",
+        "windows": [
+          ["07:30", "09:30"],
+          ["17:30", "19:30"]
+        ],
+        "fare_cny": 0,
+        "trial": true
+      }
+    },
+    {
+      "id": "SOUTH",
+      "version": 1,
+      "kind": "guide",
+      "sources": ["S"],
+      "start": "2026-05-27",
+      "until": null,
+      "status": "documented",
+      "all_of": ["south"],
+      "data": {
+        "type": "station",
+        "items": [
+          "青年之家首站服务中心",
+          "启航南京就业服务站",
+          "政策导览",
+          "智能行李寄存柜，空位及收费现场确认"
+        ]
+      }
+    },
+    {
+      "id": "GATE",
+      "version": 1,
+      "kind": "guide",
+      "sources": ["G"],
+      "start": null,
+      "until": null,
+      "status": "advice",
+      "all_of": ["venue"],
+      "data": {
+        "type": "visit",
+        "items": [
+          "先确认楼栋、入口、访客登记与签到要求",
+          "首次到访预留找楼和登记时间"
+        ]
+      }
+    },
+    {
+      "id": "AREA",
+      "version": 1,
+      "kind": "guide",
+      "sources": ["G"],
+      "start": null,
+      "until": null,
+      "status": "advice",
+      "all_of": ["lodging"],
+      "data": {
+        "type": "area",
+        "items": [
+          "云密城周边",
+          "天隆寺地铁站周边",
+          "仅供比选，无房源交易或余房承诺"
+        ]
+      }
+    },
+    {
+      "id": "WEAR",
+      "version": 1,
+      "kind": "guide",
+      "sources": ["G"],
+      "start": null,
+      "until": null,
+      "status": "advice",
+      "all_of": ["occasion"],
+      "data": {
+        "type": "wear",
+        "base": {
+          "interview": ["整洁上衣和包鞋", "邀请函与简历"],
+          "hackathon": ["舒适分层", "电脑和充电器"],
+          "conference": ["商务休闲", "参会凭证"]
+        },
+        "cuts": [5, 15, 23, 30],
+        "layers": [
+          "保暖外套加中层",
+          "外套加长袖",
+          "薄外套",
+          "透气上衣",
+          "轻薄透气并备水"
+        ],
+        "rain_pct": 50,
+        "rain_items": ["伞", "防水袋"]
+      }
+    }
+  ]
+}
