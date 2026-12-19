@@ -1,5 +1,6 @@
 """预算、行程问答和匿名偏好契约。"""
 
+import json
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -39,16 +40,34 @@ class BudgetSummary(M):
     note: str
 
 
+def _check_context_depth(node: dict | list, depth: int = 1) -> None:
+    """根对象为第 1 层，只计算对象和数组，在序列化之前拒绝超深输入。"""
+    if depth > 6:
+        raise ValueError("PLAN_CONTEXT_TOO_DEEP")
+    children = node.values() if isinstance(node, dict) else node
+    for child in children:
+        if isinstance(child, (dict, list)):
+            _check_context_depth(child, depth + 1)
+
+
 class PlanChatMessage(M):
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(max_length=800)
 
 
 class PlanChatRequest(M):
     message: str = Field(min_length=1, max_length=800)
     plan_context: dict[str, Any]
-    history: list[PlanChatMessage] = Field(default_factory=list)
+    history: list[PlanChatMessage] = Field(default_factory=list, max_length=12)
     use_live_llm: bool = True
+
+    @field_validator("plan_context")
+    @classmethod
+    def validate_context(cls, value: dict[str, Any]) -> dict[str, Any]:
+        _check_context_depth(value)
+        if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > 16 * 1024:
+            raise ValueError("PLAN_CONTEXT_TOO_LARGE")
+        return value
 
     @field_validator("message")
     @classmethod

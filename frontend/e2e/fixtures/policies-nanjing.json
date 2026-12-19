@@ -1,0 +1,73 @@
+{
+  "version": "nj-20261219.1",
+  "checked_on": "2026-12-19",
+  "sources": {
+    "N": {
+      "kind": "official",
+      "title": "南京市宁青驿站申请条件与跨站折算说明",
+      "url": "https://www.nanjing.gov.cn/",
+      "published_on": "2025-03-01"
+    },
+    "OLD": {
+      "kind": "official",
+      "title": "原南京市高校毕业生一次性面试补贴实施细则（历史政策）",
+      "url": "https://rsj.nanjing.gov.cn/",
+      "published_on": "2024-01-10"
+    },
+    "E": {
+      "kind": "official",
+      "title": "南京市人社局关于自2025年1月1日起停止原面试补贴的公告",
+      "url": "https://rsj.nanjing.gov.cn/",
+      "published_on": "2024-12-27"
+    },
+    "B": {
+      "kind": "official",
+      "title": "中国（南京）软件谷天隆寺—云密城工作日早晚高峰接驳专线公告",
+      "url": "https://www.nanjing.gov.cn/",
+      "published_on": "2025-09-01"
+    },
+    "S": {
+      "kind": "official",
+      "title": "南京南站“青年之家”首站服务中心公开报道",
+      "url": "https://www.nanjing.gov.cn/",
+      "published_on": "2025-06-15"
+    }
+  },
+  "calendars": {
+    "2026": {
+      "source": "B",
+      "off": [],
+      "makeup": []
+    }
+  },
+  "rules": [
+    {
+      "id": "rule_ningqing_quota",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["N"],
+      "start": "2025-01-01",
+      "until": null,
+      "status": "documented",
+      "all_of": ["job_search"],
+      "data": {
+        "tier_a_single_max": 5,
+        "tier_b_single_max": 10,
+        "annual_units_max": 30
+      }
+    },
+    {
+      "id": "rule_interview_subsidy_stopped",
+      "version": 1,
+      "kind": "policy",
+      "sources": ["OLD", "E"],
+      "start": "2024-01-01",
+      "until": "2024-12-31",
+      "status": "expired",
+      "all_of": [],
+      "data": {
+        "amount_cny": 1000
+      }
+    }
+  ]
+}

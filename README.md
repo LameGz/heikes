@@ -16,13 +16,17 @@
 
 ### 1. 后端（FastAPI + Python 3.11+）
 
+从仓库根目录进入 `backend/`。首次运行时复制模板，已有 `.env` 请跳过复制。Windows PowerShell 的复制命令是 `Copy-Item .env.example .env`。
+
 ```bash
 cd backend
-cp .env.example .env   # 按需填入 LLM_API_KEY / TINYFISH_API_KEY 等配置（勿提交 .env）
-pip install -e ".[test]"
-python -m pytest -q    # 410 tests
+cp .env.example .env   # 按需填写模型、搜索等服务配置，勿提交 .env
+python -m pip install -e ".[test]"
+python -m pytest -q    # 450 条测试
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
+
+`FUMIAN_DB`、`FUMIAN_RATE_LIMIT`、`FUMIAN_OFFLINE` 均为可选项，仅从进程环境读取。如需调整，请在启动前设置。详见[后端配置](backend/README.md#配置)。
 
 ### 2. 前端（Vue 3 + TypeScript + Vite + Tailwind CSS v4）
 
@@ -30,4 +34,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 cd frontend
 npm install
 npm run dev            # http://127.0.0.1:5173
+npm run test:e2e       # 离线 E2E，自动拉起 dev 服务，用固定夹具拦截 /api/v1，无需后端
 ```
+
+E2E 优先使用 Playwright 自带 Chromium（`npx playwright install chromium`）；未安装时在 Windows 上自动回退到系统 Edge。

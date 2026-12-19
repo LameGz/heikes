@@ -1,0 +1,186 @@
+{
+  "intent": {
+    "context": {
+      "city": "nanjing",
+      "purpose": "interview",
+      "arrival_at": "2026-12-20T08:00:00+08:00",
+      "event_at": "2026-12-20T10:00:00+08:00",
+      "boarding_at": null,
+      "destination": "yunmicheng",
+      "arrival_hub": null,
+      "needs_lodging": false,
+      "check_in": null,
+      "days": null,
+      "tier": null,
+      "eligibility": {
+        "work": "job_search",
+        "first_visit": null,
+        "age_band": null,
+        "degree": null,
+        "full_time": null,
+        "grad": null,
+        "local_school": null,
+        "graduated_and_left": null,
+        "family_owns": null,
+        "family_rents": null,
+        "family_dorm": null,
+        "quota_year": null,
+        "applications": null,
+        "used_a": null,
+        "used_b": null
+      }
+    },
+    "purpose": "interview",
+    "arrival_hub": null,
+    "needs_lodging": false,
+    "hotel_self_booked": false,
+    "asks_food": false,
+    "asks_community": false,
+    "asks_policy": false,
+    "target_company": null,
+    "target_role": "算法",
+    "requested_city": "上海",
+    "city_supported": false,
+    "source": "local",
+    "assumptions": [
+      "识别到目标城市为上海，超出南京软件谷本地交通与政策深度覆盖范围"
+    ]
+  },
+  "routing_trace": [
+    {
+      "step": "city_boundary_guard",
+      "label": "城市服务边界守卫",
+      "status": "ok",
+      "duration_ms": 6,
+      "detail": "检测到非南京目的地「上海」，关闭南京本地地铁接驳与市级政策误推"
+    },
+    {
+      "step": "memory_recall",
+      "label": "跨城通用经验召回",
+      "status": "ok",
+      "duration_ms": 12,
+      "detail": "召回 1 条跨城算法面试通用经验"
+    }
+  ],
+  "weather_snapshot": {
+    "source": "none",
+    "status": "unavailable",
+    "temperature_2m": 10.0,
+    "apparent_temperature": 8.0,
+    "precipitation_probability": 10,
+    "weather_code": 2,
+    "description": "多云",
+    "time": "2026-12-20T10:00:00+08:00",
+    "hourly": [],
+    "event": null
+  },
+  "hotel_policy_advice": {
+    "summary": "当前城市为「上海」，南京市级宁青驿站政策不适用；建议按上海当地青年驿站或企业差旅报销口径核实。",
+    "tiers": []
+  },
+  "local_highlights": {
+    "reputation": "当前查询城市为上海，暂不展示南京云密城周边吃住推荐。",
+    "food": [],
+    "lodging": [],
+    "shuttle": {
+      "fit": "not_applicable",
+      "detail": "非南京软件谷行程，不适用天隆寺免费接驳专线。",
+      "evidence": []
+    },
+    "disclaimer": "当前本地深度服务仅覆盖南京软件谷（云密城）。"
+  },
+  "community_posts": [],
+  "combined_post_text": "",
+  "hybrid_summary": "你提到的是「上海」算法岗面试：本系统本地交通、接驳与住宿政策深度覆盖南京软件谷（云密城），因此不为你套用南京本地路线或政策；已同步为你保留跨城算法岗通用面试准备建议与历史经验召回。",
+  "plan": {
+    "plan_ref": "plan-e2e-shanghai-001",
+    "revision": 1,
+    "ruleset_version": "nj-20261219.1",
+    "claims": [],
+    "verdicts": [],
+    "cards": {
+      "before_departure": {
+        "stay": [],
+        "travel": [],
+        "wear": [],
+        "avoid": [
+          {
+            "id": "card_city_guard",
+            "code": "CITY_OUT_OF_SCOPE",
+            "title": "外地城市边界提示（上海）",
+            "detail": "上海本地交通与政策未纳入南京规则库，请使用当地官方交通与人才服务渠道核对。",
+            "light": "yellow",
+            "claim_ids": [],
+            "evidence": [],
+            "action": "携带 3 份纸质简历并提前确认上海目标公司园区门禁"
+          }
+        ]
+      },
+      "on_arrival": {
+        "stay": [],
+        "travel": [],
+        "wear": [],
+        "avoid": []
+      },
+      "interview_day": {
+        "stay": [],
+        "travel": [],
+        "wear": [],
+        "avoid": []
+      }
+    },
+    "providers": {
+      "llm": "ok",
+      "route": "not_requested",
+      "weather": "not_requested"
+    },
+    "coverage": "partial",
+    "status": "partial",
+    "extraction_invocations": 0,
+    "llm_reused": false,
+    "refresh_required": []
+  },
+  "kg_summary": null,
+  "company_intel": null,
+  "route_plan": {
+    "origin_hub": "上海",
+    "destination": "上海",
+    "total_distance_km": null,
+    "service_radius_km": null,
+    "estimated_minutes": null,
+    "estimated_fare_cny": null,
+    "shuttle_active": false,
+    "shuttle_status_label": "外地城市暂不覆盖南京接驳",
+    "shuttle_window_hint": "当前仅深度支持南京软件谷（云密城）",
+    "metro_line": "",
+    "stations": [],
+    "legs": []
+  },
+  "web_intel": [],
+  "graph_nodes": ["city_boundary_guard", "memory_recall_node", "synthesize_node"],
+  "role_prep_brief": {
+    "headline": "跨城算法岗通用面试准备要点",
+    "interview_format": ["一面项目深挖与算法手撕"],
+    "prep_methods": ["提前准备纸质简历与核心项目指标复盘"],
+    "pitfalls": ["跨城出发未预留通勤缓冲时间"],
+    "source_count": 0,
+    "sources": []
+  },
+  "recalled_memories": [
+    {
+      "episode_id": "ep-2026-09-hz",
+      "month_key": "2026-09",
+      "city": "杭州",
+      "event_date": "2026-09-10",
+      "purpose": "interview",
+      "target_company": "杭州某AI科技公司",
+      "target_role": "算法",
+      "match_reason": "同为跨城算法岗面试",
+      "reusable_lesson": "跨城面试教训：纸质简历至少带3份，手撕算法题先讲思路再写边界条件。",
+      "episode_status": "completed_feedback",
+      "applied_adjustment": "已将纸质简历与边界条件复盘提醒加入行前清单。"
+    }
+  ],
+  "episode_id": "ep-2026-12-shanghai-001",
+  "clarification": null
+}

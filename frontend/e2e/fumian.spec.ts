@@ -1,89 +1,99 @@
 import { test, expect } from "@playwright/test";
+import { fixtures, mockOfflineApi } from "./fixtures/mockApi";
 
-test.describe("《赴面 · 南京》核心端到端验收", () => {
-  test("UI01: 不粘贴帖子直接生成四维行动卡", async ({ page }) => {
-    await page.goto("/");
-    await page.getByTestId("verify-submit").click();
-    await expect(page.getByTestId("stage-before_departure")).toBeVisible();
-    await expect(page.getByTestId("stage-interview_day")).toBeVisible();
+test.describe("《赴面 · 南京》新版工作台离线 E2E 验收", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockOfflineApi(page);
   });
 
-  test("UI02-UI07: 载入演示样本、查看折算/补贴证据，以及周一→周日→平峰→早高峰零LLM即时重算", async ({
+  test("主流程：首页示例进入工作台 -> 总览 -> 地铁与路线 -> 花销预算 -> 经验与公司依据抽屉", async ({
     page,
   }) => {
-    let extractionRequests = 0;
-    page.on("request", (req) => {
-      if (req.url().includes("/api/v1/plan/verify-and-build")) {
-        extractionRequests += 1;
-      }
-    });
-
+    // 1. 首页点击示例提问进入结果页
     await page.goto("/");
-    await page.getByTestId("load-demo").click();
-    await page.getByTestId("verify-submit").click();
+    await expect(page.getByTestId("intent-input")).toBeVisible();
+    await page.getByTestId("quick-prompt-interview_demo").click();
 
-    // UI02: 鉴别室高亮与 ×2 共享 span 角标
-    await expect(page.getByTestId("highlighted-post")).toBeVisible();
+    // 2. 总览：核心结论、天气仪表盘、长记忆召回条、追问补全条
+    await expect(page.getByTestId("hybrid-summary")).toBeVisible();
+    await expect(page.getByTestId("hybrid-summary")).toContainText("云密城面试中兴算法岗");
+    await expect(page.getByTestId("weather-dashboard")).toBeVisible();
+    await expect(page.getByTestId("memory-recall-strip")).toBeVisible();
+    await expect(page.getByTestId("memory-recall-strip")).toContainText(
+      "中兴通讯南京研发中心"
+    );
+    await expect(page.getByTestId("clarification-strip")).toBeVisible();
+    await expect(page.getByTestId("clarification-strip")).toContainText(
+      "宁青驿站"
+    );
+    await expect(page.getByTestId("city-boundary-banner")).toHaveCount(0);
+
+    // 3. 地铁与路线：面板可见且点击站点后切换站点详情
+    await page.getByTestId("nav-map").click();
+    const mapPanel = page.getByTestId("venue-map-panel");
+    await expect(mapPanel).toBeVisible();
+
+    await page.getByTestId("metro-station-yunmicheng").click();
+    await expect(mapPanel).toContainText("距目的地还剩 0 km");
+    await expect(mapPanel).toContainText("办理访客登记");
+
+    await page.getByTestId("metro-station-nanjing_south").click();
+    await expect(mapPanel).toContainText("距起点 0 km");
+    await expect(mapPanel).toContainText("北广场站厅进地铁 1 号线");
+
+    // 4. 花销预算：总额可见，切换宁青驿站后总额下降
+    await page.getByTestId("nav-budget").click();
+    const budgetTotalEl = page.getByTestId("budget-total");
+    await expect(budgetTotalEl).toBeVisible();
+    await expect(budgetTotalEl).toHaveText(String(fixtures.budgetDefault.total));
+
+    const beforeTotal = Number((await budgetTotalEl.innerText()).trim());
+    await page.getByTestId("toggle-youth-station").click();
+    await expect(budgetTotalEl).toHaveText(
+      String(fixtures.budgetYouthStation.total)
+    );
+    const afterTotal = Number((await budgetTotalEl.innerText()).trim());
+    expect(afterTotal).toBeLessThan(beforeTotal);
+
+    // 5. 经验与公司：企业档案、全网面经、政策断言卡片及官方依据抽屉
+    await page.getByTestId("nav-verifier").click();
+    await expect(page.getByTestId("company-intel-section")).toBeVisible();
+    await expect(page.getByTestId("company-intel-section")).toContainText(
+      "中兴通讯南京研发中心"
+    );
+    await expect(page.getByTestId("tinyfish-web-intel")).toBeVisible();
     await expect(page.getByTestId("claim-card-c001")).toBeVisible();
+    await expect(page.getByTestId("claim-card-c002")).toBeVisible();
 
-    // UI03: 宁青驿站 30 天抽屉含跨站折算明细
-    await page.getByTestId("open-evidence-c003").click();
+    // 打开宁青驿站断言依据抽屉
+    await page.getByTestId("open-evidence-c001").click();
+    await expect(page.getByTestId("evidence-drawer")).toBeVisible();
     await expect(page.getByTestId("drawer-housing-breakdown")).toBeVisible();
     await page.getByTestId("close-drawer").click();
+    await expect(page.getByTestId("evidence-drawer")).toHaveCount(0);
 
-    // UI04: 1000 元补贴抽屉含 2024 原政策与 2025 停止公告
-    await page.getByTestId("open-evidence-c004").click();
+    // 打开已停止补贴断言依据抽屉
+    await page.getByTestId("open-evidence-c002").click();
+    await expect(page.getByTestId("evidence-drawer")).toBeVisible();
     await expect(page.getByTestId("drawer-subsidy-timeline")).toBeVisible();
     await page.getByTestId("close-drawer").click();
-
-    // 进入行动卡页面，周一 08:00 接驳应为候选
-    await page.getByTestId("go-action-cards").click();
-    await expect(page.getByTestId("shuttle-candidate")).toBeVisible();
-
-    const beforeRecalc = extractionRequests;
-
-    // UI05: 周一 08:00 -> 周日 08:00 即时重算
-    await page.getByTestId("event-date").fill("2026-12-20");
-    await page.getByTestId("boarding-time").fill("08:00");
-    await page.getByTestId("recalculate").click();
-
-    await expect(page.getByTestId("shuttle-candidate")).toHaveCount(0);
-    await expect(page.getByTestId("regular-transit")).toBeVisible();
-    await expect(page.getByTestId("shuttle-reason").first()).toContainText(
-      /工作日|周末|节假日/
-    );
-    expect(extractionRequests).toBe(beforeRecalc);
-
-    // UI06: 周一 12:00 平峰仍无接驳
-    await page.getByTestId("event-date").fill("2026-12-21");
-    await page.getByTestId("boarding-time").fill("12:00");
-    await page.getByTestId("recalculate").click();
-    await expect(page.getByTestId("shuttle-candidate")).toHaveCount(0);
-
-    // UI07: 切回周一 08:00 接驳恢复
-    await page.getByTestId("boarding-time").fill("08:00");
-    await page.getByTestId("recalculate").click();
-    await expect(page.getByTestId("shuttle-candidate")).toBeVisible();
-    expect(extractionRequests).toBe(beforeRecalc);
+    await expect(page.getByTestId("evidence-drawer")).toHaveCount(0);
   });
 
-  test("UI12 & UI14: 提交现场经验进入待审且含敏感联系方式不回显", async ({ page }) => {
+  test("外地城市边界：输入上海面试算法岗时显示城市边界提示且不误推南京路线", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await page.getByTestId("nav-venue").click();
+    await page.getByTestId("intent-input").fill("我明天去上海面试算法岗");
+    await page.getByTestId("intent-submit").click();
 
-    // 正常提交 -> 进入本人待审回执，不出现在公开列表
-    await page.getByTestId("exp-text").fill("云密城东门入口清晰，首次到访建议提前十分钟找楼栋。");
-    await page.getByTestId("exp-consent").check();
-    await page.getByTestId("exp-submit").click();
-    await expect(page.getByTestId("exp-success")).toBeVisible();
-    await expect(page.getByTestId("my-submissions")).toBeVisible();
+    await expect(page.getByTestId("city-boundary-banner")).toBeVisible();
+    await expect(page.getByTestId("city-boundary-banner")).toContainText("上海");
+    await expect(page.getByTestId("hybrid-summary")).toBeVisible();
+    await expect(page.getByTestId("memory-recall-strip")).toBeVisible();
 
-    // 含手机号纯引流 -> 拦截且页面绝不回显原手机号
-    const phone = "13812345678";
-    await page.getByTestId("exp-text").fill(`加我微信 ${phone} 直接安排内部房源`);
-    await page.getByTestId("exp-consent").check();
-    await page.getByTestId("exp-submit").click();
-    await expect(page.getByTestId("exp-error")).toBeVisible();
-    await expect(page.getByTestId("exp-error")).not.toContainText(phone);
+    await page.getByTestId("nav-map").click();
+    await expect(page.getByTestId("venue-map-panel")).toBeVisible();
+    await expect(page.getByTestId("route-city-unsupported")).toBeVisible();
   });
 });

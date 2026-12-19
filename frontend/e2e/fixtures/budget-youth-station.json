@@ -1,0 +1,65 @@
+{
+  "total": 429,
+  "use_youth_station": true,
+  "saving_with_youth_station": 480,
+  "by_category": {
+    "intercity": 240,
+    "local_transit": 4,
+    "lodging": 0,
+    "meals": 150,
+    "contingency": 35
+  },
+  "items": [
+    {
+      "id": "intercity_roundtrip",
+      "category": "intercity",
+      "title": "往返高铁参考",
+      "unit_price": 240,
+      "quantity": 1,
+      "amount": 240,
+      "note": "按 南京南站 常见往返区间估算，可按实际车票改价",
+      "removable": true
+    },
+    {
+      "id": "metro_roundtrip",
+      "category": "local_transit",
+      "title": "市内地铁与接驳交通",
+      "unit_price": 4,
+      "quantity": 1,
+      "amount": 4,
+      "note": "地铁 1 号线往返 ¥4 + 软件谷免费接驳 ¥0",
+      "removable": true
+    },
+    {
+      "id": "lodging_stay",
+      "category": "lodging",
+      "title": "宁青驿站免费住宿（需官方审核）",
+      "unit_price": 0,
+      "quantity": 2,
+      "amount": 0,
+      "note": "符合条件申领宁青驿站可享免费住宿，实际以官方审核为准",
+      "removable": true
+    },
+    {
+      "id": "meals_daily",
+      "category": "meals",
+      "title": "园区食堂与周边简餐",
+      "unit_price": 75,
+      "quantity": 2,
+      "amount": 150,
+      "note": "云密城公共食堂 / 天隆寺商圈平价餐饮参考",
+      "removable": true
+    },
+    {
+      "id": "contingency_kit",
+      "category": "contingency",
+      "title": "简历打印与应急备用",
+      "unit_price": 35,
+      "quantity": 1,
+      "amount": 35,
+      "note": "材料打印、饮水及临时打车预留",
+      "removable": true
+    }
+  ],
+  "note": "已切换宁青驿站免费住宿对比口径，实际入住以官方审核为准"
+}

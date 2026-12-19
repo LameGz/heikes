@@ -1,0 +1,578 @@
+{
+  "intent": {
+    "context": {
+      "city": "nanjing",
+      "purpose": "interview",
+      "arrival_at": "2026-12-19T17:00:00+08:00",
+      "event_at": "2026-12-21T10:00:00+08:00",
+      "boarding_at": "2026-12-21T08:00:00+08:00",
+      "destination": "yunmicheng",
+      "arrival_hub": "南京南站",
+      "needs_lodging": true,
+      "check_in": "2026-12-20",
+      "days": 2,
+      "tier": "B",
+      "eligibility": {
+        "work": "job_search",
+        "first_visit": true,
+        "age_band": "under35",
+        "degree": "college_plus",
+        "full_time": true,
+        "grad": "within3",
+        "local_school": false,
+        "graduated_and_left": null,
+        "family_owns": false,
+        "family_rents": false,
+        "family_dorm": false,
+        "quota_year": 2026,
+        "applications": 0,
+        "used_a": 0,
+        "used_b": 0
+      }
+    },
+    "purpose": "interview",
+    "arrival_hub": "南京南站",
+    "needs_lodging": true,
+    "hotel_self_booked": true,
+    "asks_food": true,
+    "asks_community": true,
+    "asks_policy": true,
+    "target_company": "中兴通讯南京研发中心",
+    "target_role": "算法",
+    "requested_city": "南京",
+    "city_supported": true,
+    "source": "local",
+    "assumptions": [
+      "默认按来宁求职青年口径初筛宁青驿站条件",
+      "按周一早高峰 08:00 评估天隆寺接驳专线窗口"
+    ]
+  },
+  "routing_trace": [
+    {
+      "step": "memory_recall",
+      "label": "长期记忆召回",
+      "status": "ok",
+      "duration_ms": 14,
+      "detail": "召回 1 条南京历史算法面试经历"
+    },
+    {
+      "step": "weather",
+      "label": "南京实时气象",
+      "status": "ok",
+      "duration_ms": 42,
+      "detail": "12-21 多云 9°C，降水概率 15%"
+    },
+    {
+      "step": "route",
+      "label": "地铁与接驳核算",
+      "status": "ok",
+      "duration_ms": 18,
+      "detail": "南京南站 → 天隆寺 3号口 → 云密城，周一 08:00 在免费接驳时段内"
+    },
+    {
+      "step": "policy_verifier",
+      "label": "政策与社区说法核验",
+      "status": "ok",
+      "duration_ms": 26,
+      "detail": "核验 3 条社区关键说法：2 条红灯避坑、1 条黄灯提醒"
+    }
+  ],
+  "weather_snapshot": {
+    "source": "open_meteo",
+    "status": "ok",
+    "temperature_2m": 9.0,
+    "apparent_temperature": 6.5,
+    "precipitation_probability": 15,
+    "weather_code": 2,
+    "description": "多云",
+    "time": "2026-12-21T09:00:00+08:00",
+    "hourly": [
+      {
+        "time": "2026-12-21T08:00:00+08:00",
+        "temperature_2m": 7.0,
+        "apparent_temperature": 4.5,
+        "precipitation_probability": 10,
+        "weather_code": 2,
+        "description": "多云"
+      },
+      {
+        "time": "2026-12-21T10:00:00+08:00",
+        "temperature_2m": 9.0,
+        "apparent_temperature": 6.5,
+        "precipitation_probability": 15,
+        "weather_code": 2,
+        "description": "多云"
+      },
+      {
+        "time": "2026-12-21T14:00:00+08:00",
+        "temperature_2m": 12.0,
+        "apparent_temperature": 10.0,
+        "precipitation_probability": 20,
+        "weather_code": 3,
+        "description": "阴"
+      },
+      {
+        "time": "2026-12-21T18:00:00+08:00",
+        "temperature_2m": 8.0,
+        "apparent_temperature": 5.5,
+        "precipitation_probability": 15,
+        "weather_code": 2,
+        "description": "多云"
+      }
+    ],
+    "event": {
+      "time": "2026-12-21T10:00:00+08:00",
+      "temperature_2m": 9.0,
+      "apparent_temperature": 6.5,
+      "precipitation_probability": 15,
+      "weather_code": 2,
+      "description": "多云"
+    }
+  },
+  "hotel_policy_advice": {
+    "summary": "南京无市级普惠自订商业酒店补贴；符合条件的来宁求职青年可优先申请宁青驿站免费过渡住宿，并同步向 HR 核实企业差旅报销口径。",
+    "tiers": [
+      {
+        "title": "优先核验宁青驿站免费住宿资格",
+        "detail": "一类驿站单次最多 5 天、二类驿站单次最多 10 天，全年跨站折算上限 30 单位（1 天一类折算 2 天二类），须提前通过官方渠道审核。",
+        "evidence": ["N"],
+        "sources": [
+          {
+            "title": "南京市宁青驿站申请服务指南",
+            "url": "https://www.nanjing.gov.cn/"
+          }
+        ]
+      },
+      {
+        "title": "自订酒店不享市级补贴，确认企业报销",
+        "detail": "原 1000 元一次性面试补贴已自 2025-01-01 起停止，自订天隆寺周边经济酒店前请先向邀请方 HR 确认是否报销。",
+        "evidence": ["OLD", "E"],
+        "sources": [
+          {
+            "title": "南京市人社局政策整合停止公告",
+            "url": "https://rsj.nanjing.gov.cn/"
+          }
+        ]
+      }
+    ]
+  },
+  "local_highlights": {
+    "reputation": "云密城位于软件谷核心区，距天隆寺地铁站约 1.2 km，工作日早高峰有免费接驳车，园区内配套食堂与平价简餐齐全。",
+    "food": [
+      "云密城公共食堂（人均 ¥20–28，出餐快）",
+      "天隆寺 3 号口沿街快餐与鸭血粉丝汤（人均 ¥22–35）"
+    ],
+    "lodging": [
+      "天隆寺地铁站周边经济连锁酒店（距云密城 1.2 km，约 ¥220–260/晚）",
+      "软件大道地铁站商圈（一站地铁可达，晚间餐饮选择多）"
+    ],
+    "shuttle": {
+      "fit": "applicable",
+      "detail": "周一 08:00 处于软件谷工作日早高峰（07:30–09:30）免费接驳运营窗口内，可从天隆寺 3 号口乘车至云密路北。",
+      "evidence": ["B"]
+    },
+    "disclaimer": "餐饮与住宿区间为软件谷公开调研参考，实际价格与空房以实时平台为准。"
+  },
+  "community_posts": [
+    {
+      "id": "xhs_001",
+      "platform": "小红书",
+      "title": "南京云密城面试住行避坑合集",
+      "text": "宁青驿站随便免费住30天。现在还能领1000元面试补贴。天隆寺出来天天有免费接驳车。",
+      "source_mode": "curated_snapshot",
+      "label": "高关注度经验帖"
+    }
+  ],
+  "combined_post_text": "宁青驿站随便免费住30天。现在还能领1000元面试补贴。天隆寺出来天天有免费接驳车。",
+  "hybrid_summary": "周一（12-21）上午 10:00 赴云密城面试中兴算法岗：南京多云 9°C（体感约 6.5°C），建议保暖外套+内搭。08:00 从南京南站乘地铁 1 号线至天隆寺 3 号口，可衔接软件谷工作日早高峰免费接驳车；自订商业酒店无市级补贴，原 1000 元面试补贴已停止，建议优先核验宁青驿站免费住宿资格。",
+  "plan": {
+    "plan_ref": "plan-e2e-nanjing-001",
+    "revision": 1,
+    "ruleset_version": "nj-20261219.1",
+    "claims": [
+      {
+        "start": 0,
+        "end": 12,
+        "quote": "宁青驿站随便免费住30天",
+        "subject": "宁青驿站",
+        "kind": "housing_policy",
+        "predicate": "free_stay_days",
+        "polarity": "affirm",
+        "value": 30,
+        "unit": "day",
+        "scope": "continuous",
+        "origin": null,
+        "destination": null,
+        "mode": null,
+        "time_limit": null,
+        "conditions": []
+      },
+      {
+        "start": 13,
+        "end": 27,
+        "quote": "现在还能领1000元面试补贴",
+        "subject": "南京面试补贴",
+        "kind": "subsidy_policy",
+        "predicate": "claimable_subsidy",
+        "polarity": "affirm",
+        "value": 1000,
+        "unit": "CNY",
+        "scope": "single",
+        "origin": null,
+        "destination": null,
+        "mode": null,
+        "time_limit": null,
+        "conditions": []
+      },
+      {
+        "start": 28,
+        "end": 41,
+        "quote": "天隆寺出来天天有免费接驳车",
+        "subject": "软件谷接驳专线",
+        "kind": "shuttle_transit",
+        "predicate": "daily_shuttle",
+        "polarity": "affirm",
+        "value": null,
+        "unit": null,
+        "scope": "daily",
+        "origin": "天隆寺",
+        "destination": "云密城",
+        "mode": "shuttle",
+        "time_limit": null,
+        "conditions": []
+      }
+    ],
+    "verdicts": [
+      {
+        "claim_id": "c001",
+        "fact": "conflict",
+        "fit": "conditional",
+        "ad": "none",
+        "light": "red",
+        "evidence": ["N"],
+        "reasons": ["UNCONDITIONAL_CLAIM", "SINGLE_LIMIT_EXCEEDED"],
+        "action": "提前在宁青驿站官方入口核验个人资格并按单次上限申请（二类单次≤10天）。"
+      },
+      {
+        "claim_id": "c002",
+        "fact": "expired",
+        "fit": "not_applicable",
+        "ad": "none",
+        "light": "red",
+        "evidence": ["OLD", "E"],
+        "reasons": ["POLICY_STOPPED", "HISTORICAL_ONLY"],
+        "action": "勿将原 1000 元市级面试补贴计入预算，改向邀请企业 HR 核实差旅报销。"
+      },
+      {
+        "claim_id": "c003",
+        "fact": "conflict",
+        "fit": "applicable",
+        "ad": "none",
+        "light": "yellow",
+        "evidence": ["B"],
+        "reasons": ["NOT_DAILY", "IN_WINDOW"],
+        "action": "你计划周一 08:00 乘车处于工作日早高峰窗口内，但周末及平峰停运，请预留备用步行方案。"
+      }
+    ],
+    "cards": {
+      "before_departure": {
+        "stay": [
+          {
+            "id": "card_stay_pre",
+            "code": "YOUTH_STATION_CHECK",
+            "title": "出发前核验宁青驿站资格",
+            "detail": "二类驿站单次最多 10 天，全年跨站折算上限 30 单位，需提前提交面试通知审核。",
+            "light": "yellow",
+            "claim_ids": ["c001"],
+            "evidence": ["N"],
+            "action": "提交面试邀约邮件并提前 2 天申请"
+          }
+        ],
+        "travel": [],
+        "wear": [],
+        "avoid": [
+          {
+            "id": "card_avoid_sub",
+            "code": "SUBSIDY_STOPPED",
+            "title": "勿轻信「仍可领 1000 元面试补贴」",
+            "detail": "原南京市 1000 元一次性面试补贴已自 2025-01-01 起停止。",
+            "light": "red",
+            "claim_ids": ["c002"],
+            "evidence": ["OLD", "E"],
+            "action": "按无市级补贴口径安排预算"
+          }
+        ]
+      },
+      "on_arrival": {
+        "stay": [],
+        "travel": [
+          {
+            "id": "card_arrival_hub",
+            "code": "HUB_GUIDE",
+            "title": "南京南站乘地铁 1 号线至天隆寺",
+            "detail": "高铁出站后走北广场站厅进地铁 1 号线，3 站直达天隆寺站，全程约 14 分钟。",
+            "light": "green",
+            "claim_ids": [],
+            "evidence": ["S"],
+            "action": "如需寄存行李可在站内青年之家旁确认智能寄存柜"
+          }
+        ],
+        "wear": [],
+        "avoid": []
+      },
+      "interview_day": {
+        "stay": [],
+        "travel": [
+          {
+            "id": "card_shuttle_ok",
+            "code": "SHUTTLE_CANDIDATE",
+            "title": "周一 08:00 可乘软件谷免费接驳专线",
+            "detail": "工作日早高峰（07:30–09:30）从天隆寺 3 号口发往云密路北，下车步行约 300 米到云密城。",
+            "light": "green",
+            "claim_ids": ["c003"],
+            "evidence": ["B"],
+            "action": "07:50 抵达天隆寺 3 号口候车，提前 15 分钟办理园区访客登记"
+          }
+        ],
+        "wear": [
+          {
+            "id": "card_wear_day",
+            "code": "WEATHER_WEAR",
+            "title": "多云 9°C（体感 6.5°C）分层保暖",
+            "detail": "早晨体感偏冷，建议羽绒/呢大衣外搭加衬衫或针织内搭，室内空调环境方便穿脱。",
+            "light": "green",
+            "claim_ids": [],
+            "evidence": [],
+            "action": "随身带轻量折叠伞应对 15% 零星降水"
+          }
+        ],
+        "avoid": []
+      }
+    },
+    "providers": {
+      "llm": "ok",
+      "route": "ok",
+      "weather": "ok"
+    },
+    "coverage": "complete",
+    "status": "ok",
+    "extraction_invocations": 1,
+    "llm_reused": false,
+    "refresh_required": []
+  },
+  "kg_summary": {
+    "node_count": 14,
+    "edge_count": 21,
+    "key_relations": [
+      "南京南站 --地铁1号线--> 天隆寺",
+      "天隆寺 --工作日早高峰免费接驳--> 云密城"
+    ]
+  },
+  "company_intel": {
+    "company_name": "中兴通讯南京研发中心",
+    "detected_from_query": true,
+    "industry": "通信设备 / 算力网络与 AI 算法",
+    "park_location": "中国（南京）软件谷 · 紫荆花路 / 云密城片区",
+    "distance_to_yunmicheng_km": 1.1,
+    "interview_focus": [
+      "一面偏重项目细节深挖、模型结构与推理优化",
+      "手撕代码常考高频数据结构与动态规划边界处理"
+    ],
+    "reputation_notes": [
+      "软件谷老牌头部研发基地，面试流程规范且节奏紧凑",
+      "访客需凭身份证和邀约短信在门岗登记"
+    ],
+    "gate_tips": "请提前 15 分钟到达园区南门门岗，携带身份证原件并出示 HR 面试邀约短信办理访客证。",
+    "source_mode": "curated_valley_directory",
+    "sources": [
+      {
+        "title": "软件谷重点研发企业公开园区指引",
+        "url": "https://www.nanjing.gov.cn/"
+      }
+    ],
+    "disclaimer": "企业面试重点整理自公开经验，具体以实际面试官安排为准。"
+  },
+  "route_plan": {
+    "origin_hub": "南京南站",
+    "destination": "软件谷 · 云密城",
+    "total_distance_km": 6.8,
+    "service_radius_km": 8.0,
+    "estimated_minutes": 24,
+    "estimated_fare_cny": 2,
+    "shuttle_active": true,
+    "shuttle_status_label": "工作日早晚高峰 · 免费接驳运行中",
+    "shuttle_window_hint": "工作日 07:30–09:30 / 17:30–19:30（天隆寺3号口 → 云密路北）",
+    "metro_line": "地铁 1 号线",
+    "stations": [
+      {
+        "id": "nanjing_south",
+        "name": "南京南站",
+        "kind": "hub",
+        "line": "地铁 1 号线 / 3 号线 / S1 / S3",
+        "km_from_start": 0.0,
+        "km_to_dest": 6.8,
+        "lat": 31.9688,
+        "lng": 118.7979,
+        "exit_hint": "高铁出站走北广场站厅进地铁 1 号线，3 站直达天隆寺",
+        "note": "站内设有「青年之家首站服务中心」与智能行李寄存柜"
+      },
+      {
+        "id": "huashenmiao",
+        "name": "花神庙",
+        "kind": "metro",
+        "line": "地铁 1 号线",
+        "km_from_start": 2.1,
+        "km_to_dest": 4.7,
+        "lat": 31.9762,
+        "lng": 118.7865,
+        "exit_hint": "途经站，无需下车（约 3 分钟）",
+        "note": "软件谷东侧，周边有性价比经济酒店"
+      },
+      {
+        "id": "ruanjiandadao",
+        "name": "软件大道",
+        "kind": "metro",
+        "line": "地铁 1 号线",
+        "km_from_start": 3.9,
+        "km_to_dest": 2.9,
+        "lat": 31.9794,
+        "lng": 118.7746,
+        "exit_hint": "途经站，无需下车（约 6 分钟）",
+        "note": "靠近软件大道核心商务区与餐饮街"
+      },
+      {
+        "id": "tianlongsi",
+        "name": "天隆寺",
+        "kind": "transfer",
+        "line": "地铁 1 号线 → 换乘点",
+        "km_from_start": 5.6,
+        "km_to_dest": 1.2,
+        "lat": 31.9818,
+        "lng": 118.7654,
+        "exit_hint": "3 号口（菩提路）出站，换乘软件谷免费接驳或步行/骑行 1.2 km",
+        "note": "酒店与快餐最密集的落脚区，距云密城仅 1.2 公里"
+      },
+      {
+        "id": "yunmilu_north",
+        "name": "云密路北",
+        "kind": "shuttle_stop",
+        "line": "软件谷免费接驳专线",
+        "km_from_start": 6.5,
+        "km_to_dest": 0.3,
+        "lat": 31.9801,
+        "lng": 118.7582,
+        "exit_hint": "接驳下车点，步行约 300 米（4 分钟）到云密城",
+        "note": "试运营仅覆盖工作日早晚高峰"
+      },
+      {
+        "id": "yunmicheng",
+        "name": "云密城",
+        "kind": "destination",
+        "line": "目的地",
+        "km_from_start": 6.8,
+        "km_to_dest": 0.0,
+        "lat": 31.9788,
+        "lng": 118.7568,
+        "exit_hint": "建议提前 15 分钟到达，向邀请方确认具体楼栋并办理访客登记",
+        "note": "园区内有公共食堂、平价简餐与咖啡馆"
+      }
+    ],
+    "legs": [
+      {
+        "from_name": "南京南站",
+        "to_name": "天隆寺 3号口",
+        "mode": "metro",
+        "distance_km": 5.6,
+        "duration_min": 14,
+        "fare_cny": 2
+      },
+      {
+        "from_name": "天隆寺 3号口",
+        "to_name": "云密城",
+        "mode": "shuttle",
+        "distance_km": 1.2,
+        "duration_min": 6,
+        "fare_cny": 0
+      }
+    ]
+  },
+  "web_intel": [
+    {
+      "title": "中兴南京研发中心算法岗一面+二面实录（附手撕题与项目深挖）",
+      "url": "https://www.nowcoder.com/discuss/example-zte-algo",
+      "site_name": "牛客网",
+      "snippet": "一面双面试官，围绕简历里的多模态检索项目连续追问指标消融与线上延迟优化，最后 15 分钟写一道滑动窗口变形题。",
+      "category": "company_role",
+      "source": "tinyfish_offline_fixture"
+    },
+    {
+      "title": "南京软件谷云密城面试交通实测：天隆寺 3 号口接驳车位置说明",
+      "url": "https://www.xiaohongshu.com/explore/example-yunmicheng",
+      "site_name": "小红书",
+      "snippet": "工作日早上 8 点从天隆寺 3 号口出来左转可见接驳车候车牌，到云密路北只要 5 分钟左右，周末无车需步行或打车。",
+      "category": "community_guide",
+      "source": "tinyfish_offline_fixture"
+    }
+  ],
+  "graph_nodes": [
+    "memory_recall_node",
+    "intent_parse_node",
+    "parallel_tools_node",
+    "policy_verify_node",
+    "synthesize_node"
+  ],
+  "role_prep_brief": {
+    "headline": "中兴通讯南京研发中心 · 算法岗面试提纯指南",
+    "interview_format": [
+      "一面技术深挖（45–60 分钟）+ 手撕算法题",
+      "二面综合架构与业务落地评估"
+    ],
+    "prep_methods": [
+      "准备 2 个核心项目的定量指标与消融实验对比",
+      "重点复习高频动态规划、图遍历与复杂度推导"
+    ],
+    "pitfalls": [
+      "只背模型名词但说不清推理耗时与显存瓶颈",
+      "忽略提前 15 分钟园区门岗访客登记时间"
+    ],
+    "source_count": 2,
+    "sources": [
+      {
+        "title": "牛客网算法面经实录",
+        "url": "https://www.nowcoder.com/discuss/example-zte-algo"
+      }
+    ]
+  },
+  "recalled_memories": [
+    {
+      "episode_id": "ep-2026-06-zte",
+      "month_key": "2026-06",
+      "city": "南京",
+      "event_date": "2026-06-18",
+      "purpose": "interview",
+      "target_company": "中兴通讯南京研发中心",
+      "target_role": "算法",
+      "match_reason": "同公司同岗位历史经历",
+      "reusable_lesson": "6月面中兴算法岗：一面双面试官深挖项目细节，宁青驿站需提前申请并预留15分钟办访客证。",
+      "episode_status": "completed_feedback",
+      "applied_adjustment": "已在周一 08:00 接驳方案中预留 15 分钟门岗登记缓冲，并在住宿建议前置宁青驿站审核提示。"
+    }
+  ],
+  "episode_id": "ep-2026-12-nanjing-001",
+  "clarification": {
+    "missing_slot": "lodging",
+    "question": "你倾向优先申请免费的宁青驿站，还是直接自订天隆寺周边经济酒店？",
+    "options": [
+      {
+        "label": "优先申请宁青驿站免费住",
+        "append_text": "优先按宁青驿站免费住宿规划",
+        "from_memory": true
+      },
+      {
+        "label": "直接自订天隆寺经济酒店",
+        "append_text": "直接自订天隆寺附近经济酒店",
+        "from_memory": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "memory_id": "mem-001",
+      "content": "预算敏感，优先考虑宁青驿站与地铁1号线沿线",
+      "category": "lodging",
+      "weight": 7.0,
+      "updated_at": "2026-12-18T10:00:00+08:00"
+    },
+    {
+      "memory_id": "mem-002",
+      "content": "面试前习惯提前15分钟到园区办理访客登记",
+      "category": "schedule",
+      "weight": 6.5,
+      "updated_at": "2026-12-18T10:05:00+08:00"
+    }
+  ],
+  "decay_factor": 0.97,
+  "threshold": 2.0,
+  "top_k": 6
+}

@@ -1,0 +1,33 @@
+{
+  "total_visits": 2,
+  "months_covered": 2,
+  "monthly_recaps": [
+    {
+      "month": "2026-06",
+      "visit_count": 1,
+      "companies": ["中兴通讯南京研发中心"],
+      "roles": ["算法"],
+      "purposes": ["interview"],
+      "total_budget": 520,
+      "highlight": "6月面中兴算法岗：一面双面试官深挖项目细节，宁青驿站需提前申请并预留15分钟办访客证。"
+    },
+    {
+      "month": "2026-12",
+      "visit_count": 1,
+      "companies": ["中兴通讯南京研发中心"],
+      "roles": ["算法"],
+      "purposes": ["interview"],
+      "total_budget": 909,
+      "highlight": "12月再次赴南京软件谷面试，建议优先申请宁青驿站降低住宿花销。"
+    }
+  ],
+  "top_preferences": [
+    "预算敏感，优先考虑宁青驿站与地铁1号线沿线",
+    "面试前习惯提前15分钟到园区办理访客登记"
+  ],
+  "overall_summary": "近 12 个月累计记录 2 次赴面行程，重点集中在南京软件谷算法岗位。",
+  "next_month_advice": [
+    "提前 2 天提交宁青驿站免费住宿申请以节省单次住宿成本",
+    "继续保持提前 15 分钟到门岗办理访客登记的节奏"
+  ]
+}

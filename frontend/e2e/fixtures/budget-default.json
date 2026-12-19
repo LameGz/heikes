@@ -1,0 +1,65 @@
+{
+  "total": 909,
+  "use_youth_station": false,
+  "saving_with_youth_station": 480,
+  "by_category": {
+    "intercity": 240,
+    "local_transit": 4,
+    "lodging": 480,
+    "meals": 150,
+    "contingency": 35
+  },
+  "items": [
+    {
+      "id": "intercity_roundtrip",
+      "category": "intercity",
+      "title": "往返高铁参考",
+      "unit_price": 240,
+      "quantity": 1,
+      "amount": 240,
+      "note": "按 南京南站 常见往返区间估算，可按实际车票改价",
+      "removable": true
+    },
+    {
+      "id": "metro_roundtrip",
+      "category": "local_transit",
+      "title": "市内地铁与接驳交通",
+      "unit_price": 4,
+      "quantity": 1,
+      "amount": 4,
+      "note": "地铁 1 号线往返 ¥4 + 软件谷免费接驳 ¥0",
+      "removable": true
+    },
+    {
+      "id": "lodging_stay",
+      "category": "lodging",
+      "title": "天隆寺 / 软件大道经济酒店",
+      "unit_price": 240,
+      "quantity": 2,
+      "amount": 480,
+      "note": "自订无市级住宿补贴，建议先问 HR / 主办方能否报销",
+      "removable": true
+    },
+    {
+      "id": "meals_daily",
+      "category": "meals",
+      "title": "园区食堂与周边简餐",
+      "unit_price": 75,
+      "quantity": 2,
+      "amount": 150,
+      "note": "云密城公共食堂 / 天隆寺商圈平价餐饮参考",
+      "removable": true
+    },
+    {
+      "id": "contingency_kit",
+      "category": "contingency",
+      "title": "简历打印与应急备用",
+      "unit_price": 35,
+      "quantity": 1,
+      "amount": 35,
+      "note": "材料打印、饮水及临时打车预留",
+      "removable": true
+    }
+  ],
+  "note": "参考估算，点击任意金额可直接修改单价"
+}
