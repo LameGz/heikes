@@ -10,11 +10,12 @@ import httpx
 from starlette.datastructures import State
 
 from app.api.plan import local_context, query_route, render
+from app.cities import coverage_notice
 from app.engine.advice import hotel_advice, local_highlights
 from app.engine.budget import estimate_visit_budget
 from app.engine.companies import DIRECTORY
 from app.engine.extract import ExtractionResult, extract_claims
-from app.engine.intent import route_intent
+from app.engine.intent import clarification_for, route_intent
 from app.engine.kg_context import VisitKG, build_visit_kg, supplement_sources
 from app.engine.outfit import weather_wear
 from app.engine.role_prep import build_role_prep_brief
@@ -22,14 +23,15 @@ from app.engine.rules import SHANGHAI, rule
 from app.engine.summary import synthesize_hybrid_summary
 from app.engine.transit_graph import build_route_plan
 from app.engine.verify import Routes
-from app.mcp.company_intel import directory_intel
-from app.memory.episodes import PREPARATION, recall_similar_episodes, record_episode
-from app.memory.preferences import recall_top_k
+from app.mcp.company_intel import FOCUS, directory_intel
+from app.memory.episodes import EpisodeKnowledge, PREPARATION, recall_similar_episodes, record_episode, routing_history
+from app.memory.preferences import recall_top_k, safe_memory_fields
 from app.privacy.redaction import mask_pii
 from app.providers.weather import event_observation
 from app.schemas.cards import PlanResponse
 from app.schemas.companion import BudgetEstimateRequest, BudgetSummary, EpisodeInput, RecalledMemory
 from app.schemas.intent import (
+    AdviceTier, ClarificationPrompt, ShuttleAdvice,
     CommunityPost, CompanyIntel, HotelPolicyAdvice, Intent, LocalHighlights, OrchestrateInput,
     OrchestrateResponse, RolePrepBrief, RoutingStep, WeatherSnapshot, WebSearchResult,
 )
@@ -52,6 +54,9 @@ class VisitGraphState(TypedDict, total=False):
     owner: str
     body: OrchestrateInput
     intent: Intent
+    clarification: ClarificationPrompt | None
+    episode_id: str
+    general_confirmed: bool
     recalled_memories: list[RecalledMemory]
     preferences: list[str]
     role_prep_brief: RolePrepBrief | None
@@ -89,13 +94,27 @@ def _step(name, label, started, status, detail) -> RoutingStep:
 async def intent_router_node(state: VisitGraphState):
     started = perf_counter()
     body, services = state["body"], state["services"]
-    intent = await route_intent(body, services.llm, services.demo.context, datetime.now(SHANGHAI).date())
+    owner = state["owner"]
+    current, history = routing_history(owner, episode_id=body.episode_id, db=services.db)
+    previous = services.plans.episode_plan(owner, body.episode_id) if current and body.episode_id else None
+    preferences = [m.content for m in recall_top_k(owner, db=services.db)]
+    intent = await route_intent(body, services.llm, services.demo.context, datetime.now(SHANGHAI).date(),
+                                current=current, history=history,
+                                previous_context=previous.context if previous else None,
+                                previous_booking=previous.hotel_self_booked if previous else False)
     ctx = local_context(intent.context)
     intent.context, intent.arrival_hub = ctx, ctx.arrival_hub
     remote = intent.source == "llm"
     first = _step("intent_router", "识别行程", started, "ok" if remote or not body.use_live_llm else "degraded",
                   "模型解析，本地校正日期和时间顺序。" if remote else "使用本地中文规则解析行程。")
-    return {"intent": intent, "catalog": services.catalogs.get_active_catalog(), "intent_step": first}
+    confirmed = not intent.city_supported and (
+        "继续通用准备" in body.user_message or
+        bool(previous and previous.general_confirmed and previous.context.city == intent.requested_city))
+    choices = [row for row in history if row["event_date"] <= ctx.event_at.date().isoformat()]
+    choices.sort(key=lambda row: row["episode_status"] != "completed_feedback")
+    prompt = clarification_for(intent, choices, preferences, general_confirmed=confirmed)
+    return {"intent": intent, "catalog": services.catalogs.get_active_catalog(), "intent_step": first,
+            "preferences": preferences, "clarification": prompt, "general_confirmed": confirmed}
 
 
 async def memory_recall_node(state: VisitGraphState):
@@ -103,12 +122,18 @@ async def memory_recall_node(state: VisitGraphState):
     episodes = recall_similar_episodes(
         owner, event_date=intent.context.event_at.date(), purpose=intent.purpose,
         target_company=intent.target_company, target_role=intent.target_role, db=db,
+        city=intent.requested_city, exclude_episode_id=state["body"].episode_id,
     )
-    return {"recalled_memories": episodes, "preferences": [m.content for m in recall_top_k(owner, db=db)]}
+    return {"recalled_memories": episodes}
 
 
 def route_edges(state: VisitGraphState) -> list[str]:
     intent = state["intent"]
+    if not intent.city_supported:
+        branches = ["general_visit_node"]
+        if state["body"].auto_fetch_community and (intent.purpose == "interview" or intent.target_company):
+            branches.append("tinyfish_search_node")
+        return branches
     branches = ["weather_node", "policy_node", "map_route_node"]
     if intent.purpose == "interview" or intent.target_company:
         branches.append("company_intel_node")
@@ -120,6 +145,38 @@ def route_edges(state: VisitGraphState) -> list[str]:
         branches.append("tinyfish_search_node")
     branches.append("community_verify_node")
     return branches
+
+
+async def general_visit_node(state: VisitGraphState):
+    """非南京行程保留通用准备和面经，不能拿南京的样本、规则、天气或地理数据填空。"""
+    started = perf_counter()
+    intent = state["intent"]
+    city = intent.requested_city
+    notice = coverage_notice(city)
+    tiers = [
+        ("核对当地政策", "以当地官方渠道公布的申请条件和时效为准。"),
+        ("确认报销范围", "向邀请方确认能否报销、费用上限与凭证要求。"),
+        ("核对住宿位置", "按邀请函地址核对通勤时间和退订期限。"),
+    ]
+    advice = HotelPolicyAdvice(summary=notice, tiers=[
+        AdviceTier(title=title, detail=detail, evidence=[], sources=[]) for title, detail in tiers])
+    highlights = LocalHighlights(
+        reputation="个人经历仅供参考，具体安排请向邀请方确认。",
+        food=["向邀请方确认现场是否供餐。"], lodging=[tiers[-1][1]],
+        shuttle=ShuttleAdvice(fit="unknown", detail=notice, evidence=[]), disclaimer=notice)
+    route = RoutePlan(origin_hub="", destination=city, total_distance_km=None, service_radius_km=None,
+                      estimated_minutes=None, estimated_fare_cny=None, shuttle_active=False,
+                      shuttle_status_label=notice, shuttle_window_hint="", metro_line="", stations=[], legs=[])
+    company = CompanyIntel(
+        company_name=intent.target_company or "通用面试准备", detected_from_query=bool(intent.target_company),
+        industry="待核实", park_location="以邀请函为准", distance_to_yunmicheng_km=None,
+        interview_focus=FOCUS.copy(), reputation_notes=[], gate_tips="请向邀请方确认访客入口。",
+        source_mode="general_guidance", sources=[], disclaimer="未核实当地办公地点和面试流程。")
+    return {"advice": advice, "highlights": highlights, "route_plan": route, "company": company,
+            "routes": {}, "route_status": "not_requested", "weather": WeatherSnapshot(),
+            "posts": [], "combined": mask_pii(state["body"].custom_post_text or ""),
+            "extracted": ExtractionResult([], "none", "not_requested", 0),
+            "community_step": _step("community_mcp", "本地服务覆盖范围", started, "unavailable", notice)}
 
 
 async def policy_node(state: VisitGraphState):
@@ -229,7 +286,7 @@ async def kg_context_node(state: VisitGraphState):
     step = state["community_step"].model_copy()
     step.duration_ms = round(step.duration_ms + 1000 * (perf_counter() - started), 3)
     shuttle_active = plan.cards.interview_day.travel[0].code == "SHUTTLE_CANDIDATE"
-    route = build_route_plan(intent.arrival_hub, shuttle_active, catalog)
+    route = build_route_plan(intent.arrival_hub, shuttle_active, catalog) if intent.city_supported else state["route_plan"]
     web = state.get("web_intel", [])
     company = supplement_sources(state.get("company") or directory_intel(None), web)
     brief = build_role_prep_brief(intent, company, web)
@@ -258,7 +315,7 @@ async def hybrid_summary_node(state: VisitGraphState):
     return {"summary": summary, "summary_step": final, "plan": plan}
 
 
-def _visit_lesson(state: VisitGraphState, budget: BudgetSummary) -> str:
+def _visit_lesson(state: VisitGraphState, budget: BudgetSummary | None) -> str:
     """只摘本次结构化结果和本地建议，不复制用户原话、历史经验、网页或模型输出。"""
     intent, brief = state["intent"], state["role_prep_brief"]
     prep = PREPARATION[intent.purpose].rstrip("。")
@@ -266,6 +323,8 @@ def _visit_lesson(state: VisitGraphState, budget: BudgetSummary) -> str:
         company = intent.target_company or ""
         known = company if company.casefold() in DIRECTORY else ""
         prep = f"{known}{intent.target_role or ''}面试可{brief.prep_methods[0]}"
+    if budget is None:
+        return prep + "。按邀请函核对地址和访客入口。"
     wear = rule(state["catalog"], "WEAR").data
     clothing, rainy = weather_wear(wear, event_observation(state["weather"]))
     if "℃" in clothing:
@@ -289,15 +348,32 @@ async def memory_episode_node(state: VisitGraphState):
     budget = estimate_visit_budget(BudgetEstimateRequest(
         arrival_hub=ctx.arrival_hub, days=ctx.days or 1, needs_lodging=ctx.needs_lodging,
         shuttle_active=state["route_plan"].shuttle_active, purpose=ctx.purpose,
-    ))
+    )) if intent.city_supported else None
     entry = EpisodeInput(event_date=ctx.event_at.date(), purpose=ctx.purpose, target_company=intent.target_company,
-                         target_role=intent.target_role, arrival_hub=ctx.arrival_hub, estimated_budget=budget.total,
+                         city=intent.requested_city, target_role=intent.target_role, arrival_hub=ctx.arrival_hub,
+                         estimated_budget=budget.total if budget else 0,
                          reusable_lesson=_visit_lesson(state, budget))
-    record_episode(state["owner"], entry, db=state["services"].db)
-    return {}
+    brief, highlights = state["role_prep_brief"], state["highlights"]
+    sources = (brief.sources if brief else []) or state["company"].sources
+    knowledge = EpisodeKnowledge(
+        prep_methods=brief.prep_methods[:4] if brief else [PREPARATION[ctx.purpose]],
+        top_sources=[item for item in sources if safe_memory_fields(item.title)][:3],
+        food_tip=highlights.food[0] if highlights.food else "",
+        lodging_tip=highlights.lodging[0] if highlights.lodging else "",
+    )
+    prompt = state["clarification"]
+    draft = prompt is not None and prompt.missing_slot in ("city", "company")
+    receipt = record_episode(state["owner"], entry, episode_id=state["body"].episode_id,
+                             episode_status="draft" if draft else "planned",
+                             knowledge=knowledge, db=state["services"].db)
+    state["services"].plans.bind_episode(state["session"], receipt.episode_id,
+                                         general_confirmed=state["general_confirmed"],
+                                         hotel_self_booked=intent.hotel_self_booked)
+    return {"episode_id": receipt.episode_id}
 
 
-BRANCHES = (weather_node, policy_node, map_route_node, company_intel_node, tinyfish_search_node, community_verify_node)
+BRANCHES = (weather_node, policy_node, map_route_node, company_intel_node, tinyfish_search_node,
+            community_verify_node, general_visit_node)
 TAIL = (kg_context_node, hybrid_summary_node, memory_episode_node)
 NODES = {"intent_router_node": intent_router_node, "memory_recall": memory_recall_node,
          **{node.__name__: node for node in (*BRANCHES, *TAIL)}}
@@ -354,6 +430,7 @@ async def run_visit_graph(services: State, owner: str, body: OrchestrateInput) -
     trace = [result[key] for key in ("intent_step", "policy_step", "weather_step", "map_step",
                                      "community_step", "company_step", "summary_step") if key in result]
     return OrchestrateResponse(
+        episode_id=result["episode_id"], clarification=result["clarification"],
         intent=result["intent"], routing_trace=trace, weather_snapshot=result["weather"],
         hotel_policy_advice=result["advice"], local_highlights=result["highlights"],
         community_posts=result["posts"], combined_post_text=result["combined"], hybrid_summary=result["summary"],

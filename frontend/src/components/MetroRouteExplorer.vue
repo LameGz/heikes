@@ -23,8 +23,12 @@ const shuttleActive = computed(() => {
   return travel.some((c) => c.code === "SHUTTLE_CANDIDATE");
 });
 
+const cityUnsupported = computed(
+  () => store.parsedIntent?.city_supported === false
+);
+
 const activeRoute = computed<RoutePlan>(() => {
-  if (store.routePlan && store.routePlan.stations.length > 0) {
+  if (store.routePlan && (store.routePlan.stations.length > 0 || cityUnsupported.value)) {
     return store.routePlan;
   }
   const active = shuttleActive.value;
@@ -195,7 +199,7 @@ function drawMap() {
   const bounds: L.LatLngTuple[] = [];
 
   L.circle([dest.lat, dest.lng], {
-    radius: Math.min(activeRoute.value.service_radius_km, 10) * 1000,
+    radius: Math.min(activeRoute.value.service_radius_km ?? 8, 10) * 1000,
     color: "#194A3E",
     weight: 1.5,
     dashArray: "6 6",
@@ -311,6 +315,21 @@ watch(
 
 <template>
   <section data-testid="venue-map-panel" class="space-y-9">
+    <!-- 外地城市诚实边界态（绝不误导推荐南京天隆寺接驳） -->
+    <div
+      v-if="cityUnsupported || activeRoute.stations.length === 0"
+      data-testid="route-city-unsupported"
+      class="space-y-4 border-l-2 border-[#B36B19] bg-[#FDF4E7] px-6 py-6 text-sm text-[#6F410D]"
+    >
+      <div class="font-editorial text-xl font-semibold text-[#161614]">
+        当前本地交通与接驳深度覆盖「南京软件谷 · 云密城」
+      </div>
+      <p class="leading-7 text-[#534F49]">
+        你查询的目的地为「{{ store.parsedIntent?.requested_city ?? activeRoute.destination }}」——为保证零幻觉与准确度，本系统暂不套用南京地铁与接驳数据。请前往「总览」和「经验与公司」查看已为你召回的跨城通用面试经验与实时岗位面经。
+      </p>
+    </div>
+
+    <template v-else>
     <!-- 顶部行程度量刊头（建筑蓝图级排版） -->
     <div class="flex flex-wrap items-end justify-between gap-6 border-b border-[#E4DFD4] pb-7">
       <div>
@@ -538,5 +557,6 @@ watch(
         class="h-[460px] w-full overflow-hidden rounded-[22px] border border-[#E4DFD4]"
       />
     </div>
+    </template>
   </section>
 </template>

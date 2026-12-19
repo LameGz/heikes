@@ -13,6 +13,7 @@ from .visit import VisitContext
 
 
 class OrchestrateInput(M):
+    episode_id: str | None = Field(None, max_length=128)
     user_message: str = Field(min_length=1, max_length=2000)
     override_context: VisitContext | None = None
     custom_post_text: str | None = Field(None, max_length=4000)
@@ -29,6 +30,8 @@ class OrchestrateInput(M):
 
 class Intent(M):
     context: VisitContext
+    requested_city: str = "南京"
+    city_supported: bool = True
     purpose: Purpose
     arrival_hub: str | None
     target_company: str | None = None
@@ -90,7 +93,7 @@ class CompanyIntel(M):
     interview_focus: list[str]
     reputation_notes: list[str]
     gate_tips: str
-    source_mode: Literal["company_mcp_live", "curated_valley_directory"]
+    source_mode: Literal["company_mcp_live", "curated_valley_directory", "general_guidance"]
     sources: list[Citation]
     disclaimer: str
 
@@ -145,7 +148,21 @@ class WebSearchResult(M):
     source: Literal["tinyfish_live"] = "tinyfish_live"
 
 
+class ClarificationOption(M):
+    label: str
+    append_text: str
+    from_memory: bool = False
+
+
+class ClarificationPrompt(M):
+    missing_slot: Literal["company", "role", "lodging", "city"]
+    question: str
+    options: list[ClarificationOption]
+
+
 class OrchestrateResponse(M):
+    episode_id: str
+    clarification: ClarificationPrompt | None = None
     intent: Intent
     routing_trace: list[RoutingStep]
     weather_snapshot: WeatherSnapshot

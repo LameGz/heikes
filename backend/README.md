@@ -1,6 +1,6 @@
-# 赴面 · 南京后端 v4.1
+# 赴面 · 南京后端 v4.2
 
-在 `backend` 目录使用 Python 3.11 以上版本和支持 STRICT 表的 SQLite 3.37 以上版本。开发联调建议使用独立虚拟环境并按源码方式运行。
+在 `backend` 目录使用 Python 3.11 以上版本和支持 STRICT 表和 JSON 函数的 SQLite 3.37 以上版本。开发联调建议使用独立虚拟环境并按源码方式运行。
 
 ```sh
 python -m pip install -e ".[test]"
@@ -26,7 +26,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-acc
 | `COMPANY_MCP_URL` | 选填。复用社区 MCP 客户端，支持 Streamable HTTP 的 JSON 与 SSE 回包，也支持以 `/sse` 结尾的传统 SSE 端点。仅有目标企业时发送企业名，限时 6 秒。 |
 | `FUMIAN_OFFLINE` | 进程环境设为 `1` 时不加载 .env，关闭默认的模型、地图、天气、社区与企业提供方。显式 Webhook 推送独立处理，离线演示请选 `markdown_preview`。pytest 另行拦截真实外部 HTTP。 |
 
-对话编排把掩码后的输入交给模型解析，摘要阶段发送关系摘要和核验结论对应的候选句，两次各限 10 秒。沿用 `LLM_MODEL` 配置，ModelVerse 可设为 `qwen3.8-flash`。模型只选候选句，输出无效时由本地组合。社区检索仅使用地点、活动、餐饮与住宿关键词。粘贴和取回的帖子始终本地核验。原有 `verify-and-build` 允许远端提取时只发送掩码后的帖子，每次最多 8 秒，结构错误最多重试一次。
+对话编排把掩码后的输入交给模型解析，摘要阶段发送关系摘要和核验结论对应的候选句，两次各限 10 秒。沿用 `LLM_MODEL` 配置，ModelVerse 可设为 `qwen3.8-flash`。模型只选候选句，输出无效时由本地组合。社区检索仅使用地点、活动、餐饮与住宿关键词。南京行程的粘贴内容和社区帖子只在本地核验。原有 `verify-and-build` 允许远端提取时只发送掩码后的帖子，每次最多 8 秒，结构错误最多重试一次。
 
 ## 前端联调
 
@@ -35,12 +35,12 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-acc
 | 请求 | 输入 | 成功响应 |
 | --- | --- | --- |
 | GET `/demo/fixture` | 无 | 首个夹具，含 `id, marker, source, allow_remote_extract, context, raw_post_text, expected_claims` |
-| POST `/intent/orchestrate` | `user_message` 1–2000 字，可传 `override_context`、`custom_post_text`（最多 4000 字）。`use_live_llm` 和 `auto_fetch_community` 均默认 true | `intent, routing_trace, weather_snapshot, hotel_policy_advice, local_highlights, community_posts, combined_post_text, hybrid_summary, plan, kg_summary, company_intel, route_plan, web_intel, role_prep_brief, recalled_memories, graph_nodes` |
+| POST `/intent/orchestrate` | `user_message` 1–2000 字，可传 `episode_id`、`override_context`、`custom_post_text`（最多 4000 字）。`use_live_llm` 和 `auto_fetch_community` 均默认 true | `episode_id, clarification, intent, routing_trace, weather_snapshot, hotel_policy_advice, local_highlights, community_posts, combined_post_text, hybrid_summary, plan, kg_summary, company_intel, route_plan, web_intel, role_prep_brief, recalled_memories, graph_nodes` |
 | POST `/memory/episodes` | 必填 `event_date`（YYYY-MM-DD），可选 `city, reusable_lesson, purpose, target_company, target_role, arrival_hub, estimated_budget` | HTTP 201，返回脱敏后的输入字段和 `episode_id, month_key, summary_note, created_at` |
 | GET `/memory/timeline-summary` | `months` 为 1 至 12，默认 12，包含上海时间本月 | `total_visits, months_covered, monthly_recaps, top_preferences, overall_summary, next_month_advice` |
 | POST `/route/plan` | `event_at, arrival_hub?, boarding_at?, destination?`。时间带时区，上车须早于活动，默认目的地 `yunmicheng` | 直接返回 `RoutePlan`，无额外包裹层，无外部调用，不修改计划版本 |
 | POST `/plan/push` | `plan_ref, channel, webhook_url?`。预览选 `markdown_preview`，实际推送选 `feishu` 或 `wecom` 并给出对应官方机器人地址 | `delivered, channel, message, markdown_card, ics_content`。预览不发送，只有机器人明确成功才置 `delivered=true`。日历用 UTC 时间，保留 1 小时，按行程版本更新。 |
-| POST `/experiences/rate` | `venue, target_type, target_id, vote, comment?, consent`。目标可选 post/shuttle/food/lodging，评判为 helpful 或 outdated_or_pitfall，评论最多 500 字，需明确同意 | HTTP 201，`rating_id, status="pending_review", message`。独立 STRICT 表，初次启动自动增量建表，未审不公开。 |
+| POST `/experiences/rate` | `venue, target_type, target_id, vote, comment?, episode_id?, consent`。目标可选 post/shuttle/food/lodging，评判为 helpful 或 outdated_or_pitfall，评论最多 500 字，需明确同意 | HTTP 201，`rating_id, status="pending_review", message`。独立 STRICT 表，初次启动自动增量建表，未审不公开。 |
 | POST `/plan/verify-and-build` | 必填 `context`，可选 `raw_post_text, source, allow_remote_extract` | 完整 `PlanResponse`，初始 `revision=1` |
 | POST `/plan/recalculate` | `plan_ref, base_revision, context` | 完整 `PlanResponse`，版本加一，`llm_reused=true`、`extraction_invocations=0`、`refresh_required=["route","weather"]` |
 | POST `/plan/enrich` | `plan_ref, revision, context, features`，功能列表含 `route`、`weather` 的任一项或两项 | 完整 `PlanResponse`，版本保持不变，未请求的功能标为 `not_requested` |
@@ -63,19 +63,27 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-acc
 - `coverage=partial` 表示仅覆盖识别到的说法。本地模式保守报告部分覆盖。未贴原文时返回空断言、`coverage=none` 和完整行动卡。
 - 错误结构为 `{"error":{"code":"...","message":"...","fields":[],"retryable":false}}`。404 或 410 重新核验，409 同步最新行程与版本，429 稍后重试。单进程最多保存 1000 份计划，30 分钟从创建时算起。
 
-## v4.1 搜索、天气与长期记忆
+## v4.2 多轮规划与城市范围
+
+- 首次编排返回 `episode_id`，同一行程追问时回传该值，并在原始行程描述后追加所选 `clarification.options[i].append_text`。同会话原地更新，未传或编号不属于本会话时创建新记录。新行程应省略该字段。计划有效期内只回复公司或岗位也能沿用时间和住宿信息。
+- `clarification` 为 `null` 或单个问题，含 `missing_slot, question, options`。依次确认外地服务范围、面试公司、岗位。每个选项含 `label, append_text, from_memory`。历史选项需由用户选用。面试缺公司或外地范围待确认时保存为 `draft`，缺岗位仍可形成 `planned`。草稿不参与召回或月度汇总。
+- `intent.requested_city` 默认为南京。识别到外地目的地时 `intent.city_supported=false`，`context.city` 为中文城市名，`context.destination=null`。保留跨城记忆、目标城市面经搜索和岗位准备，跳过南京天气、交通、政策、园区企业档案与社区样本。行动卡提示 `CITY_UNSUPPORTED`，计划为部分覆盖，`refresh_required=[]`。外地不估算本地预算，数据库预算记 0。
+- 外地的 `route_plan.destination` 为目标城市，`stations` 和 `legs` 为空，距离、半径、耗时和车费为 `null`，`shuttle_active=false`。请展示 `shuttle_status_label`，跳过线路绘制和南京独立路线重算。公司通用信息标记为 `general_guidance`。
+- 评判仍进入待审队列。无个人信息和引流的有效评语同时记入本人行程并标记 `completed_feedback`。省略编号时关联本会话最近创建的行程，指定无效或他人编号时仅写待审记录。重新规划保留已提交的反馈。个人反馈不作为公共核验依据。
+
+## 搜索、天气与长期记忆
 
 - `intent.target_role` 为原话中识别出的方向，未识别为 `null`。活动类型支持 `interview`、`exam`、`hackathon`、`conference`。纯参会跳过企业和搜索分支，询问参会攻略时仅查园区指南。关闭 `auto_fetch_community` 会跳过自动社区取帖和 TinyFish。
 - `graph_nodes` 按拓扑顺序列出实际执行的节点。安装 `.[graph]` 使用 LangGraph，否则沿用同一套节点和条件边进行异步执行。并行节点汇合后只生成一份计划、摘要和长期记录。旧版 `routing_trace` 步骤顺序保持不变。
 - `web_intel` 为最多 8 条去重结果，每条含 `title, url, site_name, snippet, category, source`。类别为 `company_role` 或 `community_guide`，来源为 `tinyfish_live`。公司搜索链接追加至 `company_intel.sources` 并标明待核实。牛客、小红书的脱敏搜索摘要单独进入知识图谱和模型上下文，不拼接进原帖、不参与官方裁定。
 - 天气首层为实况，`hourly` 为小时数据，`event` 为活动时刻。当前温度有效但没有活动时段预报时，保留 `status=ok` 和 `event=null`，穿搭卡提示临行复查。`source` 可为 `open_meteo`、`wttr`、`amap`、`none`。
 - 搜索按域名、分类关键词和相关度过滤排序，摘要限 140 字。面试返回 `role_prep_brief`，其他活动返回 `null`。其中 `interview_format` 仅列出面经提及的内容，`source_count` 按实际使用的面经链接去重。没有匹配时来源数为 0，保留岗位和企业准备建议。
-- 意图识别后，`memory_recall` 在并行检索前召回本会话的偏好及最多 3 条 `recalled_memories`。同公司加 5 分，同岗位加 4 分，同活动加 3 分，同城加 2 分，跨城同类加 1 分。同分优先近期记录，排除活动日期之后及同日同公司的记录。当前行程按南京编排，历史经历支持跨城补录。
+- 路由前读取本会话的公司、岗位和偏好。随后 `memory_recall` 召回最多 3 条相似记忆，排除当前编号、草稿、活动日期之后的记录和同日同公司的未反馈计划。同公司加 5 分，同岗位加 4 分，同活动加 3 分，同城加 2 分，跨城同类加 1 分。相关的亲历反馈再加 3 分。同分优先近期记录。每条记忆的 `episode_status` 区分计划和亲历反馈，`applied_adjustment` 说明本次调整。
 - 召回的月份、城市、活动、公司、岗位、经验和偏好参与知识图谱与综合建议。启用远端模型时，摘要模型能看到这些信息和面经要点。会话号与历史记录标识留在本地。关闭 `use_live_llm` 时，本地仍会召回和生成建议。
-- 每次编排成功写一条 SQLite 规划记录，按本次穿搭、换乘、食宿预算和准备方法生成最多 140 字的 `reusable_lesson`。补录默认南京、面试、预算 0 元，未提供经验或检测到个人信息时使用活动准备建议。启动时自动补齐旧表列。记录反映规划或补录，无法证明实际到访。
+- `visit_episode` 启动时自动补齐旧表列。除最多 140 字的 `reusable_lesson` 外，`knowledge_json` 保留准备方法、最多三条来源标题和链接、餐饮及住宿建议、本人反馈。未提交评语时 `user_feedback=null`。旧记录默认 `planned` 和空知识对象。
 - 复盘按活动日期所在月份倒序，只统计窗口内有记录的月份。每项含 `month, visit_count, companies, roles, purposes, total_budget, highlight`。次数是规划和补录的条数，金额是预计预算合计。下月建议固定 3 条。更换或清除 `fm_sid` 后无法访问原会话记录。
 
-## v3 增量契约
+## 南京行程的企业与路线契约
 
 - `intent.target_company` 为用户提及的企业名，未识别时为 `null`。仅面试或有目标单位时，在 `hybrid_summary` 前加入 `company_intel` 步骤。企业查询与天气、地图和社区查询并发。
 - `kg_summary` 只含 `node_count: int, edge_count: int, key_relations: string[]`。服务端保留本次计算所需的节点、边和摘要。模型可见政策依据、行程、企业与断言风险，不发送原帖、个人资格和计划标识。

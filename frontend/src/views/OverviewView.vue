@@ -95,17 +95,27 @@ const recalledPastRecap = computed(() => {
   return recaps.find((r) => r.month !== currentMonth) ?? (recaps.length > 1 ? recaps[recaps.length - 1] : null);
 });
 
-// 面向不完备短句的自然语言轻量追问（不弹丑表单，一键补全意图重路由）
+// 优先使用后端记忆前置动态生成的单步自然追问（含来自历史记忆的选项）
 const clarificationPrompt = computed(() => {
+  if (store.clarification && store.clarification.options.length > 0) {
+    return {
+      question: store.clarification.question,
+      chips: store.clarification.options.map((opt) => ({
+        label: opt.label,
+        append: opt.append_text,
+        fromMemory: Boolean(opt.from_memory),
+      })),
+    };
+  }
   const intent = store.parsedIntent;
   if (!intent) return null;
   if (intent.purpose === "interview" && !intent.target_company) {
     return {
       question: "还没告诉我具体去哪家公司，补充一下可立刻精准搜全网面经与门禁：",
       chips: [
-        { label: "面试中兴算法岗", append: "目标公司是中兴通讯，面算法岗" },
-        { label: "面试华为南研所后端", append: "目标公司是华为南研所，面后端研发岗" },
-        { label: "面试润和软件", append: "目标公司是润和软件，面研发岗" },
+        { label: "面试中兴算法岗", append: "目标公司是中兴通讯，面算法岗", fromMemory: false },
+        { label: "面试华为南研所后端", append: "目标公司是华为南研所，面后端研发岗", fromMemory: false },
+        { label: "面试润和软件", append: "目标公司是润和软件，面研发岗", fromMemory: false },
       ],
     };
   }
@@ -113,10 +123,9 @@ const clarificationPrompt = computed(() => {
     return {
       question: "顺便说下目标岗位，可以帮你精准搜对应岗位的面试方法与真题：",
       chips: [
-        { label: "算法岗", append: "目标岗位是算法岗" },
-        { label: "后端研发", append: "目标岗位是后端研发" },
-        { label: "前端 / 全栈", append: "目标岗位是前端开发" },
-        { label: "测试开发", append: "目标岗位是测试开发" },
+        { label: "算法岗", append: "目标岗位是算法岗", fromMemory: false },
+        { label: "后端研发", append: "目标岗位是后端研发", fromMemory: false },
+        { label: "前端 / 全栈", append: "目标岗位是前端开发", fromMemory: false },
       ],
     };
   }
@@ -125,7 +134,8 @@ const clarificationPrompt = computed(() => {
 
 async function applyClarification(appendText: string) {
   const base = store.userMessage.trim() || `我${store.eventDate}去南京软件谷云密城`;
-  await store.submitIntentOrchestration(`${base}，${appendText}`, false);
+  // 传入 continueEpisode=true 原地更新同一事件，彻底杜绝重复记账与草稿自召回
+  await store.submitIntentOrchestration(`${base}，${appendText}`, false, true);
 }
 
 const stageTabs = computed(() => [
@@ -258,16 +268,26 @@ async function exportPortablePng() {
       <!-- 右 7 栏：编辑级大字判断 + 长记忆召回 + 不完备短句轻量追问（彻底无框！） -->
       <div class="flex flex-col justify-between space-y-6 lg:col-span-7">
         <div class="space-y-4">
-          <!-- 长记忆主动召回区（LangGraph memory_recall_node 真实召回的同公司/同岗位/跨城经验） -->
+          <!-- 非南京城市诚实边界提示（绝不把上海/杭州误当公司或乱推南京接驳） -->
+          <div
+            v-if="store.parsedIntent && store.parsedIntent.city_supported === false"
+            data-testid="city-boundary-banner"
+            class="border-l-2 border-[#B36B19] bg-[#FDF4E7] px-4 py-3 text-xs leading-6 text-[#6F410D]"
+          >
+            <strong>城市服务边界提示：</strong>
+            你提到的是「{{ store.parsedIntent.requested_city }}」——当前本地交通接驳与政策深度覆盖<strong>南京软件谷（云密城）</strong>，暂不推荐南京本地接驳路线；已为你召回跨城通用历史经验与目标岗位面经。
+          </div>
+
+          <!-- 长记忆主动召回区：显式「上次经验 → 本次调整」对比 -->
           <div
             v-if="activeRecalledMemories.length > 0"
             data-testid="memory-recall-strip"
-            class="space-y-2 border-l-2 border-[#194A3E] bg-[#E9F1EE]/65 px-4 py-3 text-xs text-[#194A3E]"
+            class="space-y-2.5 border-l-2 border-[#194A3E] bg-[#E9F1EE]/65 px-4 py-3.5 text-xs text-[#194A3E]"
           >
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 font-semibold">
                 <History class="h-3.5 w-3.5 shrink-0" />
-                已从长期记忆库主动召回 {{ activeRecalledMemories.length }} 条相似历史经验，并已注入本次编排
+                已从长期记忆库主动召回 {{ activeRecalledMemories.length }} 条相似经历，并据以调整本次方案
               </span>
               <button
                 type="button"
@@ -277,12 +297,26 @@ async function exportPortablePng() {
                 多月复盘 →
               </button>
             </div>
-            <ul class="space-y-1.5 text-[#163D33]">
+            <ul class="space-y-2 text-[#163D33]">
               <li v-for="mem in activeRecalledMemories" :key="mem.episode_id" class="leading-5">
-                <span class="font-mono-num font-semibold">[{{ mem.month_key }} · {{ mem.city }}]</span>
-                <span v-if="mem.target_company"> {{ mem.target_company }}</span>
-                <span v-if="mem.target_role">（{{ mem.target_role }}）</span>
-                <span class="text-[#194A3E]/75"> · {{ mem.match_reason }}</span>：{{ mem.reusable_lesson }}
+                <div>
+                  <span class="font-mono-num font-semibold">[{{ mem.month_key }} · {{ mem.city }}]</span>
+                  <span
+                    v-if="mem.episode_status === 'completed_feedback'"
+                    class="ml-1.5 rounded bg-[#194A3E] px-1.5 py-0.2 text-[10px] font-medium text-white"
+                  >
+                    亲历反馈
+                  </span>
+                  <span v-if="mem.target_company"> {{ mem.target_company }}</span>
+                  <span v-if="mem.target_role">（{{ mem.target_role }}）</span>
+                  <span class="text-[#194A3E]/75"> · {{ mem.match_reason }}</span>：{{ mem.reusable_lesson }}
+                </div>
+                <div
+                  v-if="mem.applied_adjustment"
+                  class="mt-0.5 pl-3 text-[11px] font-medium text-[#194A3E]"
+                >
+                  ↳ 本次调整：{{ mem.applied_adjustment }}
+                </div>
               </li>
             </ul>
           </div>
@@ -351,10 +385,16 @@ async function exportPortablePng() {
                 :key="chip.label"
                 type="button"
                 :disabled="store.orchestrating"
-                class="rounded-full border border-[#D8D2C5] bg-white px-3 py-1 font-medium text-[#161614] transition hover:border-[#194A3E] hover:text-[#194A3E] disabled:opacity-40 cursor-pointer"
+                class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium transition disabled:opacity-40 cursor-pointer"
+                :class="
+                  chip.fromMemory
+                    ? 'border-[#194A3E] bg-[#E9F1EE] text-[#194A3E] hover:bg-[#dcebe5]'
+                    : 'border-[#D8D2C5] bg-white text-[#161614] hover:border-[#194A3E] hover:text-[#194A3E]'
+                "
                 @click="applyClarification(chip.append)"
               >
-                + {{ chip.label }}
+                <span>+ {{ chip.label }}</span>
+                <span v-if="chip.fromMemory" class="text-[10px] opacity-80">· 来自记忆</span>
               </button>
             </div>
           </div>

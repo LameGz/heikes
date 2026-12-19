@@ -1,6 +1,6 @@
 [project]
 name = "fumian-nanjing-backend"
-version = "4.1.0"
+version = "4.2.0"
 description = "赴面·南京：确定性政策核验与即时重算后端"
 requires-python = ">=3.11"
 dependencies = [

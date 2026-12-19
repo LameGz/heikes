@@ -98,16 +98,14 @@ def build_visit_kg(intent: Intent, company_intel: CompanyIntel, route_plan: Rout
                 key_relations.append(triple)
 
     event = node("visit", "event", f"{intent.context.event_at:%m月%d日 %H:%M}{OCCASION[intent.purpose]}")
-    for code, label in EVIDENCE.items():
-        node(code, "evidence", f"[{code}]{label}")
-
     if company_intel.detected_from_query:
         target = node("company", "company", company_intel.company_name)
         link(event, "目标单位", target, key=True)
         link(target, "业务方向", node("industry", "industry", company_intel.industry))
         if intent.purpose == "interview":
             link(target, "准备建议", node("focus", "advice", company_intel.interview_focus[0]))
-        link(target, "到访地点", node("confirm", "advice", "请按邀请函核实，不能推定在云密城"))
+        location = "请按邀请函核实，不能推定在云密城" if intent.city_supported else "请按邀请函核实"
+        link(target, "到访地点", node("confirm", "advice", location))
     elif intent.purpose == "interview":
         link(event, "未指定单位", node("guide", "advice", company_intel.company_name))
     if intent.target_role:
@@ -120,6 +118,7 @@ def build_visit_kg(intent: Intent, company_intel: CompanyIntel, route_plan: Rout
         prior = node(f"episode_{index}", "visit_episode", label)
         link(event, f"历史经历（{memory.match_reason}）", prior, key=True)
         link(prior, "历史经验，仅供复盘", node(f"lesson_{index}", "lesson", memory.reusable_lesson), key=True)
+        link(prior, "本次调整", node(f"adjustment_{index}", "advice", memory.applied_adjustment), key=True)
     for index, pref in enumerate(preferences or []):
         link(event, "长期偏好", node(f"preference_{index}", "preference", " ".join(pref.split())), key=True)
     if role_prep_brief and role_prep_brief.source_count:
@@ -132,6 +131,12 @@ def build_visit_kg(intent: Intent, company_intel: CompanyIntel, route_plan: Rout
 
     dest = node("venue", "place", route_plan.destination)
     link(event, "规划目的地", dest)
+    if not intent.city_supported:
+        link(dest, "覆盖范围", node("coverage", "scope", route_plan.shuttle_status_label), key=True)
+        return VisitKG(list(nodes.values()), edges, "\n".join(triples),
+                       KGSummary(node_count=len(nodes), edge_count=len(edges), key_relations=key_relations), [])
+    for code, label in EVIDENCE.items():
+        node(code, "evidence", f"[{code}]{label}")
     origin = node("origin", "place", route_plan.stations[0].name)
     link(origin, f"估算{route_plan.total_distance_km:g}公里，约{route_plan.estimated_minutes}分钟", dest, key=True)
     transfer = node("transfer", "transit", route_plan.shuttle_status_label)

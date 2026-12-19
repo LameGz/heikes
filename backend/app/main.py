@@ -81,7 +81,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    app = FastAPI(title="赴面 · 南京", version="4.1", lifespan=lifespan)
+    app = FastAPI(title="赴面 · 南京", version="4.2", lifespan=lifespan)
     app.state.settings = settings or Settings()
     install_error_handlers(app)
     install_middleware(app, app.state.settings.rate_limit)

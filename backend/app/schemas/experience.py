@@ -15,13 +15,17 @@ class ExperienceInput(M):
     consent: StrictBool
 
 
-class RatingInput(M):
+class ExperienceRateRequest(M):
+    episode_id: str | None = F(None, max_length=128)
     venue: Venue
     target_type: L["post", "shuttle", "food", "lodging"]
     target_id: str = F(min_length=1, max_length=160)
     vote: L["helpful", "outdated_or_pitfall"]
     comment: str | None = F(None, max_length=500)
     consent: StrictBool
+
+
+RatingInput = ExperienceRateRequest
 
 
 class RatingReceipt(M):

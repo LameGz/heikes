@@ -5,6 +5,7 @@ import asyncio
 import httpx
 from fastapi import APIRouter, Request
 
+from app.cities import coverage_notice
 from app.engine.cards import build_cards
 from app.engine.export import export_card
 from app.engine.extract import extract_claims
@@ -15,7 +16,7 @@ from app.privacy.redaction import mask_pii
 from app.providers.observations import RouteObservation, WeatherObservation
 from app.providers.webhook import deliver
 from app.schemas.api import EnrichInput, PushInput, PushResponse, RecalculateInput
-from app.schemas.cards import PlanResponse, RefreshFeature
+from app.schemas.cards import ActionCardBundle, Card, PlanResponse, RefreshFeature
 from app.schemas.claim import RawPostInput
 from app.schemas.verdict import ProviderBundle, ProviderName
 from app.schemas.visit import VisitContext
@@ -41,6 +42,14 @@ def render(plan: PlanSession, *, routes: Routes | None = None,
            route_status: ProviderName = "refresh_required",
            weather: WeatherObservation = WeatherObservation(status="refresh_required"),
            invocations: int = 0, reused: bool = True) -> PlanResponse:
+    if plan.context.city != "nanjing":
+        cards = ActionCardBundle()
+        cards.interview_day.travel.append(Card(
+            id="travel", code="CITY_UNSUPPORTED", title="请按邀请函核对地点",
+            detail=coverage_notice(plan.context.city) + "请向邀请方确认入口，出发前查询当地交通和天气。"))
+        return PlanResponse(plan_ref=plan.plan_ref, revision=plan.revision, ruleset_version=plan.ruleset_version,
+                            cards=cards, providers=ProviderBundle(llm=plan.llm_status), coverage="none",
+                            status="partial", extraction_invocations=invocations, llm_reused=reused)
     verdicts = verify_claims(plan.claims, plan.context, plan.catalog, routes)
     cards = build_cards(plan.context, plan.catalog, plan.claims, verdicts,
                         routes=routes, weather=weather)
@@ -129,6 +138,8 @@ async def enrich(body: EnrichInput, request: Request) -> PlanResponse:
     plan = state.plans.get(body.plan_ref, owner, body.revision)
     if plan.context != local_context(body.context):
         raise ServiceError("REVISION_CONFLICT", "context")
+    if plan.context.city != "nanjing":
+        return render(plan)
     async with asyncio.TaskGroup() as tasks:
         route_task = tasks.create_task(_query_routes(state, plan)) if "route" in body.features else None
         weather_task = tasks.create_task(_query_weather(state, plan)) if "weather" in body.features else None

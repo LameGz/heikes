@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query, Request
 
 from app.engine.advertising import scan_lead
 from app.errors import ServiceError
+from app.memory.episodes import attach_feedback_to_episode
 from app.privacy.redaction import FULLWIDTH, mask_pii, redact_experience
 from app.repositories.experience import list_experiences, rate, submit
 from app.schemas.base import Venue
@@ -38,9 +39,13 @@ async def rate_experience(body: RatingInput, request: Request) -> RatingReceipt:
     if "\0" in text:
         raise ServiceError("INVALID_EXPERIENCE", "comment")
     safe, redacted = _safe_experience(text, "comment") if text else (None, False)
-    return rate(request.app.state.db, owner_session=request.state.owner_session, venue=body.venue,
-                target_type=body.target_type, target_id=target, vote=body.vote,
-                safe_comment=safe, pii_redacted=redacted)
+    db, owner = request.app.state.db, request.state.owner_session
+    with db:
+        receipt = rate(db, owner_session=owner, venue=body.venue, target_type=body.target_type,
+                       target_id=target, vote=body.vote, safe_comment=safe, pii_redacted=redacted)
+        if safe and not redacted:
+            attach_feedback_to_episode(owner, body.episode_id, body.target_type, body.vote, safe, db=db)
+    return receipt
 
 
 @router.post("/submit", status_code=201)

@@ -2,6 +2,7 @@
 
 import json
 
+from app.cities import coverage_notice
 from app.engine.intent import OCCASION
 from app.engine.rules import rule
 from app.engine.transit_graph import ADDRESS
@@ -19,30 +20,6 @@ PROMPT = """你是南京行程助手，用口语给来宁伙伴写一段连贯�
 只输出一个 JSON 对象，以 choices 为键，值为整数数组，长度严格等于组数，不要附加文字。"""
 
 
-def _reuse_action(memory: RecalledMemory, intent: Intent) -> str:
-    # 根据历史经验选动作，不直接把用户补录的自由文本当成本次结论。
-    lesson = memory.reusable_lesson
-    if intent.purpose == memory.purpose == "interview":
-        for topic, action in (
-            ("手撕", "复用手撕练习，限时写完再验边界用例"),
-            ("强化学习", "复盘强化学习项目的奖励设计和对照实验"),
-            ("控制算法", "重练控制算法选型，带上误差对比"),
-            ("项目", "复用项目复盘提纲，补上个人贡献和量化结果"),
-            ("自我介绍", "重练一分钟自我介绍，突出匹配岗位的成果"),
-        ):
-            if topic in lesson:
-                return action
-    if "接驳" in lesson or "换乘" in lesson:
-        return "提前核对换乘时段，留一条不依赖接驳的路线"
-    if "住宿" in lesson or "酒店" in lesson:
-        return "先核对住宿取消期限，再按本次报价留预算"
-    if "预算" in lesson:
-        return "复用费用清单，按这次的票价和食宿重新估算"
-    if memory.purpose == "hackathon" and intent.purpose == "interview":
-        return "把参赛项目整理成面试案例，并备好离线演示"
-    return "复用出发检查清单，重新核对入口、天气和到场时间"
-
-
 def _sentences(intent: Intent, plan: PlanResponse, weather: WeatherSnapshot,
                catalog: Catalog, company: CompanyIntel | None = None, *,
                brief: RolePrepBrief | None = None, memories: list[RecalledMemory] | None = None,
@@ -58,9 +35,12 @@ def _sentences(intent: Intent, plan: PlanResponse, weather: WeatherSnapshot,
             month = f"{prior.month_key[:4]}年{month}"
         where = prior.city + (prior.target_company or "")
         activity = OCCASION[prior.purpose]
-        action = _reuse_action(prior, intent)
-        groups.append((f"结合你{month}在{where}的{activity}记录，这次可{action}。",
-                       f"参考你{month}在{where}的{activity}记录，建议这次{action}。"))
+        source = "计划" if prior.episode_status == "planned" else "亲历反馈"
+        if prior.episode_status == "completed_feedback" and "踩坑" in prior.reusable_lesson:
+            source = "踩坑教训"
+        action = prior.applied_adjustment
+        groups.append((f"结合你{month}在{where}的{activity}{source}，本次把重点调整为{action}。",
+                       f"根据你{month}在{where}的{activity}{source}，这次把重点调整为{action}。"))
     if company and intent.target_company:
         name = intent.target_company
         if intent.purpose == "interview":
@@ -80,6 +60,13 @@ def _sentences(intent: Intent, plan: PlanResponse, weather: WeatherSnapshot,
     if intent.purpose == "exam":
         groups.append(("按准考证核对考点入口和入场时间，提前备好证件。",
                        "考前再确认一次考场、入场时间和允许携带的物品。"))
+    if not intent.city_supported:
+        notice = coverage_notice(intent.requested_city)
+        if brief and not intent.target_company:
+            method = brief.prep_methods[0]
+            groups.append((f"面试前可以{method}。", f"备考时建议{method}。"))
+        groups.append((notice + "请按邀请函核对地址和入场时间。", notice + "请向邀请方确认地址和访客入口。"))
+        return groups
     if intent.hotel_self_booked or intent.asks_policy:
         cash = rule(catalog, "CASH")
         groups.append((

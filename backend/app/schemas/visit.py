@@ -5,6 +5,8 @@ from typing import Literal as L
 
 from pydantic import AwareDatetime, Field as F, StrictBool, model_validator
 
+from app.cities import CITIES
+
 from .base import M, Flag, Nat, Pos, Purpose, Txt
 
 
@@ -29,12 +31,12 @@ class Eligibility(M):
 
 
 class VisitContext(M):
-    city: L["nanjing"] = "nanjing"
+    city: str = "nanjing"
     purpose: Purpose
     arrival_at: AwareDatetime
     event_at: AwareDatetime
     boarding_at: AwareDatetime | None = None
-    destination: L["yunmicheng"] = "yunmicheng"
+    destination: L["yunmicheng"] | None = "yunmicheng"
     arrival_hub: Txt | None = None
     needs_lodging: StrictBool
     check_in: date | None = None
@@ -45,6 +47,11 @@ class VisitContext(M):
     @model_validator(mode="after")
     def ordered(self):
         """无乘车时间允许抵达与活动同时；有乘车时间执行完整顺序约束。"""
+        if self.city == "nanjing":
+            if not self.destination:
+                raise ValueError("INVALID_CONTEXT")
+        elif self.city not in CITIES or self.city == "南京" or self.destination is not None:
+            raise ValueError("INVALID_CONTEXT")
         if self.boarding_at is None:
             if self.arrival_at > self.event_at:
                 raise ValueError("INVALID_TIMELINE")

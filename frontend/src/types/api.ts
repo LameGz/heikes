@@ -172,6 +172,7 @@ export interface OrchestrateRequest {
   custom_post_text?: string | null;
   use_live_llm?: boolean;
   auto_fetch_community?: boolean;
+  episode_id?: string | null;
 }
 
 export interface ParsedIntent {
@@ -185,6 +186,8 @@ export interface ParsedIntent {
   asks_policy: boolean;
   target_company?: string | null;
   target_role?: string | null;
+  requested_city?: string;
+  city_supported?: boolean;
   source: "llm" | "local";
   assumptions: string[];
 }
@@ -297,10 +300,10 @@ export interface RouteLeg {
 export interface RoutePlan {
   origin_hub: string;
   destination: string;
-  total_distance_km: number;
-  service_radius_km: number;
-  estimated_minutes: number;
-  estimated_fare_cny: number;
+  total_distance_km: number | null;
+  service_radius_km: number | null;
+  estimated_minutes: number | null;
+  estimated_fare_cny: number | null;
   shuttle_active: boolean;
   shuttle_status_label: string;
   shuttle_window_hint: string;
@@ -334,6 +337,18 @@ export interface RolePrepBrief {
   sources: { title: string; url: string | null }[];
 }
 
+export interface ClarificationOption {
+  label: string;
+  append_text: string;
+  from_memory?: boolean;
+}
+
+export interface ClarificationPrompt {
+  missing_slot: "company" | "role" | "lodging" | "city" | string;
+  question: string;
+  options: ClarificationOption[];
+}
+
 export interface RecalledMemory {
   episode_id: string;
   month_key: string;
@@ -344,6 +359,8 @@ export interface RecalledMemory {
   target_role: string | null;
   match_reason: string;
   reusable_lesson: string;
+  episode_status?: string;
+  applied_adjustment?: string;
 }
 
 export interface OrchestrateResponse {
@@ -363,6 +380,8 @@ export interface OrchestrateResponse {
   graph_nodes?: string[];
   role_prep_brief?: RolePrepBrief | null;
   recalled_memories?: RecalledMemory[];
+  episode_id?: string | null;
+  clarification?: ClarificationPrompt | null;
 }
 
 // ===== v3.1 赴面预算单 + 上下文伴随问答 + 偏好记忆 =====
@@ -477,6 +496,7 @@ export interface ExperienceRateRequest {
   vote: "helpful" | "outdated_or_pitfall";
   comment?: string | null;
   consent: boolean;
+  episode_id?: string | null;
 }
 
 export interface ExperienceRateResponse {

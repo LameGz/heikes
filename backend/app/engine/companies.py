@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from app.cities import CITY
 from app.schemas.intent import Citation
 
 
@@ -64,7 +65,8 @@ PROFILES = (
 
 DIRECTORY = {alias.casefold(): profile for profile in PROFILES for alias in profile.aliases}
 # 网易等仅作名称识别，不能据此推断在云密城设有办公室。
-NAMES = sorted([*DIRECTORY, "网易", "网易游戏", "网易云音乐", "网易有道"], key=len, reverse=True)
+NAMES = sorted([*DIRECTORY, "网易", "网易游戏", "网易云音乐", "网易有道",
+                "字节跳动", "腾讯", "阿里巴巴", "百度", "美团", "小米"], key=len, reverse=True)
 KNOWN = re.compile("|".join(re.escape(name) for name in NAMES), re.I)
 NAME = r"[A-Za-z0-9\u4e00-\u9fff·&()\-]{2,36}"
 ROLES = ("大模型", "算法", "后端", "前端", "测试", "产品", "Java", "C++", "Python",
@@ -96,18 +98,26 @@ NOT_COMPANY = re.compile(
 
 def detect_company(text: str, hint: str | None = None) -> str | None:
     """模型只补原文中能定位的名称，避免把地名、职位和补贴问题发给企业服务。"""
+    if explicit := re.search(rf"公司\s*[:为是]\s*({NAME})", text):
+        text = "目标公司是" + explicit[1]
     for pattern in PATTERNS:
         for match in pattern.finditer(text):
             raw = re.sub(r"^(?:南京)?(?:软件谷|云密城)(?:云密城)?的?", "", match[1])
             if known := KNOWN.match(raw):
                 return known[0]
+            if city := CITY.match(raw):
+                if not raw.endswith(("有限公司", "集团", "研究所", "研究院")):
+                    raw = re.sub(r"^(?:的|去|到|在|参加|找)*", "", raw[city.end():])
+                    if known := KNOWN.match(raw):
+                        return known[0]
             raw = re.split(r"的|担任|应聘|面试|工程师|实习岗|怎么样|怎么走|需要|想问", raw)[0]
             if not raw.endswith(("公司", "集团", "研究所", "研究院")):
                 raw = ROLE.split(raw, maxsplit=1)[0]
-            if re.fullmatch(NAME, raw) and not NOT_COMPANY.search(raw):
+            if re.fullmatch(NAME, raw) and not NOT_COMPANY.search(raw) and not CITY.fullmatch(raw):
                 return raw
     if match := KNOWN.search(text):
         return match[0]
-    if hint and hint in text and re.fullmatch(NAME, hint) and not NOT_COMPANY.search(hint) and not ROLE.fullmatch(hint):
+    if (hint and hint in text and re.fullmatch(NAME, hint) and not NOT_COMPANY.search(hint)
+            and not ROLE.fullmatch(hint) and not CITY.fullmatch(hint)):
         return hint
     return None

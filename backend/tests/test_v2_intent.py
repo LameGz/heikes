@@ -65,7 +65,8 @@ def test_negative_stay(v2_client, text):
 def test_natural_intent_snapshot_evidence_and_offsets(v2_client):
     result = run(v2_client, custom_post_text="🚇地铁10分钟直达云密城。手机号13800138000")
     OrchestrateResponse.model_validate(result)
-    assert set(result) == KEYS | {"web_intel", "graph_nodes", "role_prep_brief", "recalled_memories"}
+    assert set(result) == KEYS | {"web_intel", "graph_nodes", "role_prep_brief", "recalled_memories",
+                                  "episode_id", "clarification"}
     intent, plan = result["intent"], result["plan"]
     assert intent["source"] == "local" and intent["arrival_hub"] == "南京南站"
     assert all(intent[k] for k in ("needs_lodging", "hotel_self_booked", "asks_food", "asks_community", "asks_policy"))

@@ -6,6 +6,7 @@ import type {
   BudgetItem,
   BudgetSummary,
   CatalogResponse,
+  ClarificationPrompt,
   CommunityPost,
   CompanyIntel,
   Eligibility,
@@ -116,6 +117,8 @@ export const usePlanStore = defineStore("plan", () => {
   const graphNodes = ref<string[]>([]);
   const rolePrepBrief = ref<RolePrepBrief | null>(null);
   const recalledMemories = ref<RecalledMemory[]>([]);
+  const currentEpisodeId = ref<string | null>(null);
+  const clarification = ref<ClarificationPrompt | null>(null);
 
   // ===== v2.0 AI 对话意图主入口状态 =====
   const userMessage = ref("");
@@ -203,6 +206,8 @@ export const usePlanStore = defineStore("plan", () => {
 
   function backToLanding(): void {
     showLandingOverride.value = true;
+    currentEpisodeId.value = null;
+    clarification.value = null;
     activeTab.value = "intake";
   }
 
@@ -613,6 +618,8 @@ export const usePlanStore = defineStore("plan", () => {
     graphNodes.value = resp.graph_nodes ?? [];
     rolePrepBrief.value = resp.role_prep_brief ?? null;
     recalledMemories.value = resp.recalled_memories ?? [];
+    currentEpisodeId.value = resp.episode_id ?? null;
+    clarification.value = resp.clarification ?? null;
     if (resp.combined_post_text) {
       rawPostText.value = resp.combined_post_text;
     }
@@ -641,7 +648,8 @@ export const usePlanStore = defineStore("plan", () => {
    */
   async function submitIntentOrchestration(
     promptOverride?: string,
-    useOverrideContext = false
+    useOverrideContext = false,
+    continueEpisode = false
   ): Promise<boolean> {
     const text = (promptOverride ?? userMessage.value).trim();
     if (!text) {
@@ -651,6 +659,9 @@ export const usePlanStore = defineStore("plan", () => {
     userMessage.value = text;
     errorMessage.value = null;
     sessionRecoveryNotice.value = null;
+    if (!continueEpisode) {
+      currentEpisodeId.value = null;
+    }
     orchestrating.value = true;
     submitting.value = true;
     slowWaitHint.value = false;
@@ -666,6 +677,7 @@ export const usePlanStore = defineStore("plan", () => {
         custom_post_text: rawPostText.value.trim() ? rawPostText.value.trim() : null,
         use_live_llm: useLiveLlm.value,
         auto_fetch_community: autoFetchCommunity.value,
+        episode_id: continueEpisode ? currentEpisodeId.value : null,
       });
       applyOrchestrateResponse(resp);
       await ensureCatalogLoaded(resp.plan.ruleset_version);
@@ -925,6 +937,8 @@ export const usePlanStore = defineStore("plan", () => {
     graphNodes,
     rolePrepBrief,
     recalledMemories,
+    currentEpisodeId,
+    clarification,
     refreshBudget,
     updateBudgetItemUnitPrice,
     removeBudgetItem,

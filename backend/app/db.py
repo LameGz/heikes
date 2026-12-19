@@ -22,6 +22,11 @@ def initialize_episodes(connection: sqlite3.Connection) -> None:
         connection.execute("ALTER TABLE visit_episode ADD COLUMN city TEXT NOT NULL DEFAULT '南京'")
     if "reusable_lesson" not in columns:
         connection.execute("ALTER TABLE visit_episode ADD COLUMN reusable_lesson TEXT NOT NULL DEFAULT ''")
+    if "episode_status" not in columns:
+        connection.execute("""ALTER TABLE visit_episode ADD COLUMN episode_status TEXT NOT NULL DEFAULT 'planned'
+                              CHECK (episode_status IN ('draft', 'planned', 'completed_feedback'))""")
+    if "knowledge_json" not in columns:
+        connection.execute("ALTER TABLE visit_episode ADD COLUMN knowledge_json TEXT NOT NULL DEFAULT '{}'")
 
 
 def initialize_database(

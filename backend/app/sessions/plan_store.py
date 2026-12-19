@@ -31,6 +31,9 @@ class PlanSession:
     revision: int = 1
     export_uid: str = field(default_factory=lambda: secrets.token_hex(16))
     latest_cards: ActionCardBundle | None = None
+    episode_id: str | None = None
+    general_confirmed: bool = False
+    hotel_self_booked: bool = False
 
     @property
     def ruleset_version(self) -> str:
@@ -93,6 +96,17 @@ class PlanStore:
             cards = cards.model_copy(update={"on_arrival": cards.on_arrival.model_copy(
                 update={"travel": previous.on_arrival.travel})})
         self._plans[plan.plan_ref] = replace(current, latest_cards=cards, llm_status=result.providers.llm)
+
+    def bind_episode(self, plan: PlanSession, episode_id: str, *, general_confirmed: bool, hotel_self_booked: bool):
+        current = self.get(plan.plan_ref, plan.owner_session, plan.revision)
+        self._plans[plan.plan_ref] = replace(current, episode_id=episode_id, general_confirmed=general_confirmed,
+                                             hotel_self_booked=hotel_self_booked)
+
+    def episode_plan(self, owner: str, episode_id: str) -> PlanSession | None:
+        """短答沿用同一行程的时间和住宿信息，只在原有计划的有效期内保留。"""
+        self.purge()
+        return max((p for p in self._plans.values() if p.owner_session == owner and p.episode_id == episode_id),
+                   key=lambda p: p.expires_at, default=None)
 
     def advance(self, ref: str, owner_session: str, revision: int, context: VisitContext) -> PlanSession:
         current = self.get(ref, owner_session, revision)

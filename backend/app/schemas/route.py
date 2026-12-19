@@ -44,11 +44,11 @@ class RouteLeg(M):
 
 class RoutePlan(M):
     origin_hub: str
-    destination: Literal["软件谷 · 云密城"]
-    total_distance_km: float = Field(gt=0)
-    service_radius_km: float = Field(gt=0)
-    estimated_minutes: Pos
-    estimated_fare_cny: Nat
+    destination: str
+    total_distance_km: float | None = Field(gt=0)
+    service_radius_km: float | None = Field(gt=0)
+    estimated_minutes: Pos | None
+    estimated_fare_cny: Nat | None
     shuttle_active: StrictBool
     shuttle_status_label: str
     shuttle_window_hint: str

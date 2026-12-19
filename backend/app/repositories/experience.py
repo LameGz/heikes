@@ -11,14 +11,14 @@ from app.schemas.experience import ExperienceListResponse, ExperienceReceipt, Pu
 def rate(connection: sqlite3.Connection, *, owner_session: str, venue: Venue, target_type: str,
          target_id: str, vote: str, safe_comment: str | None, pii_redacted: bool) -> RatingReceipt:
     rating_id = secrets.token_hex(16)
-    with connection:
-        connection.execute(
-            """INSERT INTO experience_rating
-               (id, owner_session, venue, target_type, target_id, vote, safe_comment,
-                pii_checked, pii_redacted, consent)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 1)""",
-            (rating_id, owner_session, venue, target_type, target_id, vote, safe_comment, int(pii_redacted)),
-        )
+    # 事务由评判接口统一提交，确保待审记录和本人行程反馈同时落库。
+    connection.execute(
+        """INSERT INTO experience_rating
+           (id, owner_session, venue, target_type, target_id, vote, safe_comment,
+            pii_checked, pii_redacted, consent)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 1)""",
+        (rating_id, owner_session, venue, target_type, target_id, vote, safe_comment, int(pii_redacted)),
+    )
     return RatingReceipt(rating_id=rating_id)
 
 

@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS visit_episode (
     event_date TEXT NOT NULL,
     city TEXT NOT NULL DEFAULT '南京',
     reusable_lesson TEXT NOT NULL DEFAULT '',
+    episode_status TEXT NOT NULL DEFAULT 'planned'
+        CHECK (episode_status IN ('draft', 'planned', 'completed_feedback')),
+    knowledge_json TEXT NOT NULL DEFAULT '{}',
     purpose TEXT NOT NULL CHECK (purpose IN ('interview', 'exam', 'conference', 'hackathon')),
     target_company TEXT,
     target_role TEXT,

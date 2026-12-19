@@ -59,9 +59,13 @@ async function submitQuickRating(vote: "helpful" | "outdated_or_pitfall") {
       vote,
       comment: ratingComment.value.trim() || null,
       consent: true,
+      episode_id: store.currentEpisodeId,
     });
-    ratingSuccess.value = res.message;
+    ratingSuccess.value = ratingComment.value.trim()
+      ? `${res.message} 你的真实亲历心得已同步沉淀进个人长期记忆，下次同类行程将自动为你复用！`
+      : res.message;
     ratingComment.value = "";
+    void store.loadTimelineSummary(12);
   } catch (e) {
     ratingError.value =
       e instanceof ApiClientError ? e.message : "提交评价失败，请稍后重试。";

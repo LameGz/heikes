@@ -29,12 +29,13 @@ def _fold(line: str) -> str:
 
 def _calendar(plan: PlanSession, title: str, content: str) -> str:
     event = plan.context.event_at.astimezone(UTC)
+    location = "南京软件谷云密城" if plan.context.city == "nanjing" else plan.context.city
     lines = [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fumian//Nanjing Visit 2.0//ZH",
         "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
         f"UID:{plan.export_uid}@fumian.local", f"SEQUENCE:{plan.revision - 1}",
         f"DTSTAMP:{datetime.now(UTC):%Y%m%dT%H%M%SZ}", f"DTSTART:{event:%Y%m%dT%H%M%SZ}",
-        "DURATION:PT1H", f"SUMMARY:{_escape(title)}", "LOCATION:南京软件谷云密城",
+        "DURATION:PT1H", f"SUMMARY:{_escape(title)}", f"LOCATION:{_escape(location)}",
         "DESCRIPTION:" + _escape(content + "\n日历暂留一小时，实际时长请以邀请函为准。"),
         "END:VEVENT", "END:VCALENDAR",
     ]
@@ -44,6 +45,10 @@ def _calendar(plan: PlanSession, title: str, content: str) -> str:
 def export_card(plan: PlanSession, cards: ActionCardBundle) -> tuple[str, str]:
     ctx = plan.context
     event = ctx.event_at.astimezone(SHANGHAI)
+    if ctx.city != "nanjing":
+        title = f"赴面 · {ctx.city}｜{OCCASION[ctx.purpose]}"
+        detail = cards.interview_day.travel[0].detail
+        return f"**{title}**\n\n{event:%Y-%m-%d %H:%M}（北京时间）\n\n{detail}", _calendar(plan, title, detail)
     title = f"赴面 · 南京｜云密城{OCCASION[ctx.purpose]}"
     hub = PLACES.get(ctx.arrival_hub, "南京")
     day = cards.interview_day

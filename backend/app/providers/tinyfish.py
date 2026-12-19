@@ -76,14 +76,17 @@ class TinyFishSearchProvider:
             return []
         jobs = []
         if intent.purpose == "interview" or intent.target_company:
-            focus = intent.target_company or "南京软件谷 云密城"
+            focus = " ".join(filter(None, (intent.requested_city, intent.target_company)))
+            if intent.city_supported and not intent.target_company:
+                focus = "南京软件谷 云密城"
             role = intent.target_role or ""
             query = " ".join(filter(None, (focus, role, "面试经验 牛客 小红书")))
             jobs.append(self._search(query, "company_role", intent))
         extra = {"exam": "考试 考场 笔试", "conference": "参会 签到", "hackathon": "黑客松 参赛"}.get(
             intent.purpose, "")
-        guide = "南京软件谷 云密城 天隆寺 住宿 吃饭 接驳 避坑"
-        jobs.append(self._search(f"{guide} {extra}".strip(), "community_guide", intent))
+        if intent.city_supported:
+            guide = "南京软件谷 云密城 天隆寺 住宿 吃饭 接驳 避坑"
+            jobs.append(self._search(f"{guide} {extra}".strip(), "community_guide", intent))
         groups = await asyncio.gather(*jobs)
         # 同排名交替，避免一路结果占满八条。
         selected, seen = [], set()

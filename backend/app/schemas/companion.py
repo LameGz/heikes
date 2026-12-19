@@ -107,6 +107,8 @@ class EpisodeReceipt(EpisodeInput):
 
 class RecalledMemory(M):
     episode_id: str
+    episode_status: str = "planned"
+    applied_adjustment: str
     month_key: str
     city: str
     event_date: str
