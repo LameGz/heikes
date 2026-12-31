@@ -19,10 +19,16 @@ import MemoryDrawer from "./components/MemoryDrawer.vue";
 import EvidenceDrawer from "./components/EvidenceDrawer.vue";
 import PushModal from "./components/PushModal.vue";
 import ProviderStatusBanner from "./components/ProviderStatusBanner.vue";
+import ShareCardRespondView from "./components/ShareCardRespondView.vue";
 import { PURPOSE_LABEL } from "./utils/labels";
 
 const store = usePlanStore();
 const showTimeAdjust = ref(false);
+const publicShareId = ref<string | null>(
+  typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("share")
+    : null
+);
 
 const workspaceTabs: {
   id: WorkspaceSection;
@@ -50,8 +56,13 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen bg-[#F6F4EF] text-[#161614]">
+    <!-- ========== 公开求证卡独立页面（?share=<id>，物理隔离零行程泄露） ========== -->
+    <template v-if="publicShareId">
+      <ShareCardRespondView :share-id="publicShareId" />
+    </template>
+
     <!-- ========== 模式 A：非对称杂志分栏首页 ========== -->
-    <template v-if="store.isLandingMode">
+    <template v-else-if="store.isLandingMode">
       <IntakeView />
     </template>
 

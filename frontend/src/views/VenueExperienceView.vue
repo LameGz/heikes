@@ -43,8 +43,54 @@ const ratingTargets = [
   { id: "lodging" as const, label: "住宿建议" },
 ];
 
+const pulseSpot = ref<"east_gate" | "west_gate" | "south_gate" | "north_gate" | "tianlongsi_exit3" | "canteen">("east_gate");
+const pulseNotice = ref<string | null>(null);
+const shareNotice = ref<string | null>(null);
+const shareUrl = ref<string | null>(null);
+const copyNotice = ref<string | null>(null);
+
+const gatePulseOptions = [
+  { value: "walk_in", label: "可直接进入" },
+  { value: "reservation_required", label: "需要提前预约" },
+  { value: "closed", label: "入口关闭 / 不可进" },
+];
+
+async function sendGatePulse(obsValue: string) {
+  pulseNotice.value = null;
+  const ok = await store.submitQuickPulse(pulseSpot.value, "gate_access", obsValue);
+  pulseNotice.value = ok ? "已记录 1 条结构化现场实测（同时间窗防重计票）。" : "提交实测失败，请稍后重试。";
+}
+
+async function createGroupShareCard() {
+  shareNotice.value = null;
+  copyNotice.value = null;
+  const card = await store.generateShareCard("gate_access", pulseSpot.value);
+  if (card) {
+    shareUrl.value = `${window.location.origin}/?share=${encodeURIComponent(card.share_id)}`;
+    shareNotice.value = `已生成隐私隔离求证卡（编号 ${card.share_id}），不含你的个人行程或身份，发到面试/活动群即可让刚去过的人 1 秒点答。`;
+  } else {
+    shareNotice.value = "生成求证卡失败，请确认后端服务已运行。";
+  }
+}
+
+async function copyShareLink() {
+  if (!shareUrl.value) return;
+  try {
+    await navigator.clipboard.writeText(shareUrl.value);
+    copyNotice.value = "已复制求证短链，可直接粘贴到微信/牛客群！";
+  } catch {
+    copyNotice.value = "请手动复制上方链接。";
+  }
+}
+
+async function refreshActiveShare() {
+  if (!store.activeShareCard) return;
+  await store.refreshShareCard(store.activeShareCard.share_id);
+}
+
 onMounted(() => {
   void store.loadVenueAndExperiences();
+  void store.loadVenuePulse("yunmicheng", pulseSpot.value, "gate_access");
 });
 
 async function submitQuickRating(vote: "helpful" | "outdated_or_pitfall") {
@@ -180,6 +226,84 @@ async function submitFieldExperience() {
         <p class="mt-6 text-[11px] text-[#888278]">
           依据：南京市政府公开报道（证据 S），寄存空位及收费以现场公示为准。
         </p>
+      </div>
+    </section>
+
+    <!-- ========== MVP v5：场点实况脉搏（Venue Pulse） + 群聊求证卡（隐私隔离） ========== -->
+    <section data-testid="venue-pulse-section" class="space-y-4 border-b border-[#E4DFD4] pb-10">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-medium tracking-[0.12em] text-[#194A3E] uppercase">
+            Venue Pulse & Share Verify
+          </div>
+          <h3 class="font-editorial mt-0.5 text-lg font-semibold text-[#161614]">
+            现场实况脉搏 · 1 秒打卡或发群聊求证卡
+          </h3>
+          <p class="mt-0.5 text-xs text-[#888278]">
+            纯枚举实测按独立来源与时效窗聚合，绝不替代官方公告，出现分歧将显式提示
+          </p>
+        </div>
+
+        <button
+          data-testid="create-share-card-btn"
+          type="button"
+          class="btn-pine inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium cursor-pointer"
+          @click="createGroupShareCard()"
+        >
+          生成群聊求证卡（脱敏）
+        </button>
+      </div>
+
+      <div v-if="store.venuePulse" class="rounded-2xl border border-[#E4DFD4] bg-white p-4 text-xs leading-6 text-[#35332F]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-[#161614]">
+            当前状态：{{ store.venuePulse.status.toUpperCase() }}（有效观察 {{ store.venuePulse.total_valid }} 条 · 独立来源 {{ store.venuePulse.independent_sources }}）
+          </span>
+          <span class="font-mono-num text-[11px] text-[#888278]">
+            时效窗 {{ store.venuePulse.freshness_window_minutes }} 分钟
+          </span>
+        </div>
+        <p class="mt-1.5 text-[#161614]">{{ store.venuePulse.summary_text }}</p>
+        <p class="mt-1 text-[11px] text-[#888278]">{{ store.venuePulse.disclaimer }}</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-[#888278]">我刚到过云密城东门：</span>
+        <button
+          v-for="opt in gatePulseOptions"
+          :key="opt.value"
+          :data-testid="`pulse-btn-${opt.value}`"
+          type="button"
+          class="rounded-full border border-[#D8D2C5] bg-white px-3.5 py-1.5 font-medium text-[#35332F] transition hover:border-[#194A3E] hover:text-[#194A3E] cursor-pointer"
+          @click="sendGatePulse(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+
+      <div v-if="pulseNotice" class="text-xs text-[#1D6A4A]">{{ pulseNotice }}</div>
+      <div v-if="shareNotice" data-testid="share-card-created" class="space-y-2 rounded-xl border border-[#194A3E]/25 bg-[#E9F1EE]/60 px-4 py-3 text-xs text-[#194A3E]">
+        <div>{{ shareNotice }}</div>
+        <div v-if="shareUrl" class="flex flex-wrap items-center gap-2 pt-1">
+          <code class="rounded bg-white px-2.5 py-1 font-mono-num text-[11px] text-[#161614] border border-[#D8D2C5]">
+            {{ shareUrl }}
+          </code>
+          <button
+            type="button"
+            class="btn-pine rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer"
+            @click="copyShareLink()"
+          >
+            复制求证链接
+          </button>
+          <button
+            type="button"
+            class="btn-stone rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer"
+            @click="refreshActiveShare()"
+          >
+            刷新最新回流
+          </button>
+        </div>
+        <div v-if="copyNotice" class="text-[11px] text-[#1D6A4A]">{{ copyNotice }}</div>
       </div>
     </section>
 

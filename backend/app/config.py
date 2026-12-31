@@ -11,7 +11,7 @@ from app.repositories.catalog import DEFAULT_CATALOG_PATH
 DATA_ROOT = BACKEND_ROOT / "data"
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 PROVIDER_KEYS = {"LLM_API_BASE", "LLM_API_KEY", "LLM_MODEL", "AMAP_API_KEY",
-                 "TINYFISH_API_BASE", "TINYFISH_API_KEY",
+                 "TINYFISH_API_BASE", "TINYFISH_API_KEY", "FUMIAN_ADMIN_TOKEN",
                  "XHS_MCP_URL", "NOWCODER_MCP_URL", "COMPANY_MCP_URL", "FUMIAN_OPEN_METEO"}
 
 
@@ -62,3 +62,4 @@ class Settings:
     company_mcp_url: str = field(default_factory=lambda: _provider("COMPANY_MCP_URL"), repr=False)
     tinyfish_api_base: str = field(default_factory=lambda: _provider("TINYFISH_API_BASE"), repr=False)
     tinyfish_api_key: str = field(default_factory=lambda: _provider("TINYFISH_API_KEY"), repr=False)
+    admin_api_token: str = field(default_factory=lambda: os.getenv("FUMIAN_ADMIN_TOKEN", ""), repr=False)

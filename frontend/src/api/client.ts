@@ -3,13 +3,19 @@ import type {
   BudgetEstimateRequest,
   BudgetSummary,
   CatalogResponse,
+  DispatchRequest,
+  DispatchResponse,
   EnrichRequest,
   ExperienceInput,
   ExperienceListResponse,
   ExperienceRateRequest,
   ExperienceRateResponse,
   ExperienceReceipt,
+  FieldObservationInput,
+  FieldObservationReceipt,
+  FieldPulseSummary,
   HealthResponse,
+  ObservationType,
   OrchestrateRequest,
   OrchestrateResponse,
   PlanChatRequest,
@@ -24,6 +30,8 @@ import type {
   RoutePlan,
   RoutePlanRequest,
   SceneResponse,
+  ShareCardCreateInput,
+  ShareCardPublicView,
   TimelineSummaryResponse,
   Venue,
 } from "../types/api";
@@ -247,5 +255,70 @@ export const apiClient = {
 
   getHealth(): Promise<HealthResponse> {
     return requestJson<HealthResponse>("/api/v1/health");
+  },
+
+  dispatchRoute(
+    payload: DispatchRequest,
+    signal?: AbortSignal
+  ): Promise<DispatchResponse> {
+    return requestJson<DispatchResponse>("/api/v1/router/dispatch", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    });
+  },
+
+  getVenuePulse(
+    venueId = "yunmicheng",
+    spotId = "east_gate",
+    obsType: ObservationType = "gate_access"
+  ): Promise<FieldPulseSummary> {
+    const q = new URLSearchParams({
+      venue_id: venueId,
+      spot_id: spotId,
+      obs_type: obsType,
+    });
+    return requestJson<FieldPulseSummary>(`/api/v1/social/pulse?${q.toString()}`);
+  },
+
+  submitFieldObservation(
+    payload: FieldObservationInput
+  ): Promise<FieldObservationReceipt> {
+    return requestJson<FieldObservationReceipt>("/api/v1/social/observations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createShareCard(
+    payload: ShareCardCreateInput
+  ): Promise<ShareCardPublicView> {
+    return requestJson<ShareCardPublicView>("/api/v1/social/share-cards", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getShareCard(shareId: string): Promise<ShareCardPublicView> {
+    return requestJson<ShareCardPublicView>(
+      `/api/v1/social/share-cards/${encodeURIComponent(shareId)}`
+    );
+  },
+
+  respondShareCard(
+    shareId: string,
+    payload: {
+      obs_value: string;
+      wait_bucket?: "lt_5m" | "5_15m" | "15_30m" | "gt_30m" | null;
+      visitor_type?: "general" | "with_invite" | "with_qr" | "other";
+    }
+  ): Promise<FieldObservationReceipt> {
+    return requestJson<FieldObservationReceipt>(
+      `/api/v1/social/share-cards/${encodeURIComponent(shareId)}/respond`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
   },
 };

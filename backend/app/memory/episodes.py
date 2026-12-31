@@ -287,7 +287,7 @@ def timeline_summary(owner: str, months: int, *, db: preferences.Database) -> Ti
             FROM visit_episode WHERE owner_session=? AND month_key BETWEEN ? AND ? AND episode_status!='draft'
             ORDER BY month_key DESC, event_date DESC, rowid DESC
         """, (owner, start, end)).fetchall()
-        prefs = [item.content for item in preferences.recall_top_k(owner, db=conn)]
+        prefs = [item.content for item in preferences.recall_top_k(owner, db=conn, persist_decay=False)]
     recaps = [_recap(key, list(group)) for key, group in groupby(rows, lambda r: r["month_key"])]
     summary = "所选月份还没有行程记录，规划行程或补录后即可复盘。"
     preparation = "下月先列出目标公司或活动，逐一核对报名截止日和到场时间。"

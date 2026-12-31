@@ -48,14 +48,12 @@ async function send(textOverride?: string) {
     });
     void store.loadMemories();
   } catch {
-    // 若后端 v3.1 /plan/chat 尚未挂载，优雅降级为直接重新编排或本地提示
-    const ok = await store.submitIntentOrchestration(q, false);
+    // 问答接口失败时严禁静默重新触发整单编排或创建新行程，仅提示用户重试或主动触发重排
     history.value.push({
       role: "assistant",
-      content:
-        (ok && store.hybridSummary) ||
-        store.errorMessage ||
-        "已为你更新当前方案，请在页面中查看最新明细。",
+      content: "伴游问答服务暂时不可用，当前行程未被改动。你可以稍后重发，或手动点击下方按钮重新规划。",
+      suggestReplan: true,
+      originalQuery: q,
     });
   } finally {
     sending.value = false;

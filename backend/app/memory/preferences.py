@@ -107,6 +107,30 @@ def database_path(settings) -> str | Path:
 
 
 @contextmanager
+def _readonly(db: Database):
+    if isinstance(db, sqlite3.Connection):
+        yield db
+    else:
+        with closing(connect(db if db is not None else database_path(get_settings()))) as conn:
+            yield conn
+
+
+def _table_exists(conn: sqlite3.Connection) -> bool:
+    return bool(conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_preference_memories'"
+    ).fetchone())
+
+
+def _effective_weight(weight: float, stamp: str, now: datetime) -> tuple[float, int, datetime]:
+    updated = datetime.fromisoformat(stamp)
+    if updated.tzinfo is None:
+        updated = updated.replace(tzinfo=UTC)
+    days = max(0, (now - updated).days)
+    effective = weight * (DECAY_FACTOR ** days) if days >= 1 else weight
+    return effective, days, updated
+
+
+@contextmanager
 def _transaction(db: Database):
     # 主应用沿用其连接（包括 :memory:），独立调用只关闭自己创建的连接。
     if isinstance(db, sqlite3.Connection):
@@ -114,7 +138,8 @@ def _transaction(db: Database):
     else:
         manager = closing(connect(db if db is not None else database_path(get_settings())))
     with manager as conn, conn:
-        conn.execute(_TABLE)
+        if not _table_exists(conn):
+            conn.execute(_TABLE)
         conn.execute("BEGIN IMMEDIATE")
         yield conn
 
@@ -174,11 +199,46 @@ def add_memory(session_id: str, content: str, category: str = "general", weight:
 
 
 def recall_top_k(session_id: str, top_k: int = TOP_K, *, db: Database = None,
-                 learn_from: str = "") -> list[PreferenceMemoryItem]:
-    """一次事务完成会话衰减、可选的本轮标签增强和召回，避免重复扫描。"""
+                 learn_from: str = "", persist_decay: bool = True) -> list[PreferenceMemoryItem]:
+    """只读路径不触发建表与写锁；仅在有学习写入或明确需要落盘衰减时开启写事务。"""
     labels = extract_preferences_from_text(learn_from) if learn_from else []
+    now = datetime.now(UTC)
+
+    if not labels:
+        with _readonly(db) as conn:
+            if not _table_exists(conn):
+                return []
+            raw_rows = conn.execute(
+                """SELECT memory_id, content, category, weight, updated_at
+                   FROM user_preference_memories WHERE session_id=?""",
+                (session_id,),
+            ).fetchall()
+            if not raw_rows:
+                return []
+            needs_write = False
+            computed: list[tuple[float, str, PreferenceMemoryItem]] = []
+            for row in raw_rows:
+                eff, days, updated = _effective_weight(row["weight"], row["updated_at"], now)
+                if days >= 1:
+                    needs_write = True
+                if eff >= THRESHOLD:
+                    stamp = (updated + timedelta(days=days)).isoformat() if days >= 1 else row["updated_at"]
+                    computed.append((
+                        eff,
+                        stamp,
+                        PreferenceMemoryItem(
+                            memory_id=row["memory_id"],
+                            content=row["content"],
+                            category=row["category"],
+                            weight=eff,
+                            updated_at=stamp,
+                        ),
+                    ))
+            if not persist_decay or not needs_write:
+                computed.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                return [item[2] for item in computed[:max(0, top_k)]]
+
     with _transaction(db) as conn:
-        now = datetime.now(UTC)
         _decay(conn, session_id, now)
         for label in labels:
             _upsert(conn, session_id, label.content, label.content, label.category, label.weight, now)

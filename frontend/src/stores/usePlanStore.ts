@@ -9,12 +9,15 @@ import type {
   ClarificationPrompt,
   CommunityPost,
   CompanyIntel,
+  DispatchResponse,
   Eligibility,
   ExperienceListResponse,
   ExtractedClaim,
+  FieldPulseSummary,
   HotelPolicyAdvice,
   KgSummary,
   LocalHighlights,
+  ObservationType,
   OrchestrateResponse,
   ParsedIntent,
   PlanResponse,
@@ -23,9 +26,11 @@ import type {
   Purpose,
   RecalledMemory,
   RolePrepBrief,
+  RouteModeHint,
   RoutePlan,
   RoutingStep,
   SceneResponse,
+  ShareCardPublicView,
   TimelineSummaryResponse,
   VerificationVerdict,
   VisitContext,
@@ -100,6 +105,7 @@ export const usePlanStore = defineStore("plan", () => {
   const activeTab = ref<NavTab>("intake");
   const workspaceSection = ref<WorkspaceSection>("overview");
   const showLandingOverride = ref(false);
+  const enteredWorkspace = ref(false);
   const activeDrawerClaimId = ref<string | null>(null);
   const activeDrawerCardId = ref<string | null>(null);
   const showPushModal = ref(false);
@@ -137,6 +143,8 @@ export const usePlanStore = defineStore("plan", () => {
   const routePlan = ref<RoutePlan | null>(null);
 
   // ===== 高级参数表单状态（折叠在微调抽屉 + 页面③快捷重算条） =====
+  const currentCity = ref<string>("nanjing");
+  const currentDestination = ref<"yunmicheng" | null>("yunmicheng");
   const purpose = ref<Purpose>("interview");
   const arrivalDate = ref("2026-12-19");
   const arrivalTime = ref("17:00");
@@ -150,10 +158,17 @@ export const usePlanStore = defineStore("plan", () => {
   const tier = ref<"A" | "B" | null>("B");
   const eligibility = ref<Eligibility>(createBlankEligibility());
 
-  // 原帖输入状态
+  // 原帖输入与后端展示状态物理分离（彻底杜绝后端 combined_post_text 回流导致 422 爆炸）
+  const userDraftPostText = ref("");
   const rawPostText = ref("");
   const postSource = ref<"paste" | "demo">("paste");
   const allowRemoteExtract = ref(false);
+
+  // MVP v5 路由、场点实况脉搏与求证卡状态
+  const routeModeHint = ref<RouteModeHint>("auto");
+  const v5DispatchResult = ref<DispatchResponse | null>(null);
+  const venuePulse = ref<FieldPulseSummary | null>(null);
+  const activeShareCard = ref<ShareCardPublicView | null>(null);
 
   // 后端返回核心计划状态
   const planRef = ref<string | null>(null);
@@ -192,11 +207,16 @@ export const usePlanStore = defineStore("plan", () => {
 
   let enrichController: AbortController | null = null;
   let recalcSeq = 0;
+  let dispatchSeq = 0;
+  let budgetSeq = 0;
 
   const hasPlan = computed(() => Boolean(planRef.value && cards.value));
-  const isLandingMode = computed(() => !hasPlan.value || showLandingOverride.value);
+  const isLandingMode = computed(
+    () => (!hasPlan.value && !enteredWorkspace.value) || showLandingOverride.value
+  );
 
   function goSection(sec: WorkspaceSection): void {
+    enteredWorkspace.value = true;
     showLandingOverride.value = false;
     workspaceSection.value = sec;
     if (sec === "community") activeTab.value = "verifier";
@@ -205,6 +225,7 @@ export const usePlanStore = defineStore("plan", () => {
   }
 
   function backToLanding(): void {
+    enteredWorkspace.value = false;
     showLandingOverride.value = true;
     currentEpisodeId.value = null;
     clarification.value = null;
@@ -232,13 +253,20 @@ export const usePlanStore = defineStore("plan", () => {
   });
 
   function syncFormFromContext(ctx: VisitContext): void {
+    const nextCity = ctx.city || "nanjing";
+    if (nextCity !== currentCity.value || nextCity !== "nanjing") {
+      useYouthStation.value = false;
+    }
+    currentCity.value = nextCity;
+    currentDestination.value =
+      currentCity.value === "nanjing" ? ctx.destination ?? "yunmicheng" : null;
     purpose.value = ctx.purpose;
     arrivalDate.value = extractDatePart(ctx.arrival_at);
     arrivalTime.value = extractTimePart(ctx.arrival_at);
     eventDate.value = extractDatePart(ctx.event_at);
     eventTime.value = extractTimePart(ctx.event_at);
     boardingTime.value = ctx.boarding_at ? extractTimePart(ctx.boarding_at) : "";
-    arrivalHub.value = ctx.arrival_hub ?? "南京南站";
+    arrivalHub.value = ctx.arrival_hub ?? (currentCity.value === "nanjing" ? "南京南站" : "");
     needsLodging.value = ctx.needs_lodging;
     checkIn.value = ctx.check_in ?? "";
     days.value = ctx.days;
@@ -247,21 +275,22 @@ export const usePlanStore = defineStore("plan", () => {
   }
 
   function buildVisitContext(): VisitContext {
+    const isNanjing = currentCity.value === "nanjing";
     const arrivalAt = toShanghaiIso(arrivalDate.value, arrivalTime.value);
     const eventAt = toShanghaiIso(eventDate.value, eventTime.value);
     const boardingAt =
-      boardingTime.value && boardingTime.value.trim().length > 0
+      isNanjing && boardingTime.value && boardingTime.value.trim().length > 0
         ? toShanghaiIso(eventDate.value, boardingTime.value.trim())
         : null;
 
     return {
-      city: "nanjing",
+      city: currentCity.value,
       purpose: purpose.value,
       arrival_at: arrivalAt,
       event_at: eventAt,
       boarding_at: boardingAt,
-      destination: "yunmicheng",
-      arrival_hub: arrivalHub.value.trim() || null,
+      destination: isNanjing ? currentDestination.value ?? "yunmicheng" : null,
+      arrival_hub: isNanjing ? arrivalHub.value.trim() || null : null,
       needs_lodging: needsLodging.value,
       check_in: needsLodging.value && checkIn.value ? checkIn.value : null,
       days: needsLodging.value && days.value && days.value > 0 ? days.value : null,
@@ -299,6 +328,7 @@ export const usePlanStore = defineStore("plan", () => {
     days.value = 2;
     tier.value = "B";
     eligibility.value = createDemoEligibility();
+    userDraftPostText.value = DEMO_POST_TEXT;
     rawPostText.value = DEMO_POST_TEXT;
     postSource.value = "demo";
     allowRemoteExtract.value = false;
@@ -403,6 +433,14 @@ export const usePlanStore = defineStore("plan", () => {
   }
 
   async function refreshBudget(youthFree = useYouthStation.value): Promise<void> {
+    const mySeq = ++budgetSeq;
+    if (currentCity.value !== "nanjing") {
+      useYouthStation.value = false;
+      budgetItems.value = [];
+      removedBudgetItems.value = [];
+      budgetNote.value = "非南京行程暂不套用南京地铁与宁青驿站预算模型，请按当地实际报价估算。";
+      return;
+    }
     useYouthStation.value = youthFree;
     const shuttleOk =
       routePlan.value?.shuttle_active ??
@@ -416,10 +454,13 @@ export const usePlanStore = defineStore("plan", () => {
         shuttle_active: shuttleOk,
         purpose: purpose.value,
       });
+      // 防止慢返回的南京预算覆盖已切换的外地空预算或更新的请求
+      if (mySeq !== budgetSeq || currentCity.value !== "nanjing") return;
       budgetItems.value = res.items;
       removedBudgetItems.value = [];
       budgetNote.value = res.note;
     } catch {
+      if (mySeq !== budgetSeq || currentCity.value !== "nanjing") return;
       const fb = createLocalBudgetFallback(youthFree);
       budgetItems.value = fb.items;
       removedBudgetItems.value = [];
@@ -674,7 +715,10 @@ export const usePlanStore = defineStore("plan", () => {
       const resp = await apiClient.orchestrateIntent({
         user_message: text,
         override_context: useOverrideContext ? buildVisitContext() : null,
-        custom_post_text: rawPostText.value.trim() ? rawPostText.value.trim() : null,
+        // 只发送用户主动粘贴的草稿原帖，绝不把上轮后端拼出来的 combined_post_text 回流提交！
+        custom_post_text: userDraftPostText.value.trim()
+          ? userDraftPostText.value.trim()
+          : null,
         use_live_llm: useLiveLlm.value,
         auto_fetch_community: autoFetchCommunity.value,
         episode_id: continueEpisode ? currentEpisodeId.value : null,
@@ -786,16 +830,18 @@ export const usePlanStore = defineStore("plan", () => {
 
       lastRecalcMs.value = Math.max(1, Math.round(performance.now() - started));
       applyPlanResponse(resp);
-      // 同步零 LLM 刷新地铁与公里数路线图
-      try {
-        routePlan.value = await apiClient.computeRoutePlan({
-          arrival_hub: ctx.arrival_hub,
-          event_at: ctx.event_at,
-          boarding_at: ctx.boarding_at,
-          destination: ctx.destination,
-        });
-      } catch {
-        // 路线接口未就绪时由前端基于 cards 状态同步降级
+      // 仅南京云密城行程调用南京独立路线重算，外地城市绝不覆盖成云密城路线
+      if (ctx.city === "nanjing" && ctx.destination === "yunmicheng") {
+        try {
+          routePlan.value = await apiClient.computeRoutePlan({
+            arrival_hub: ctx.arrival_hub,
+            event_at: ctx.event_at,
+            boarding_at: ctx.boarding_at,
+            destination: ctx.destination,
+          });
+        } catch {
+          // 路线接口未就绪时由前端基于 cards 状态同步降级
+        }
       }
       void refreshBudget(useYouthStation.value);
       if (resp.refresh_required.length > 0) {
@@ -897,6 +943,109 @@ export const usePlanStore = defineStore("plan", () => {
     }
   }
 
+  async function dispatchV5Route(promptOverride?: string): Promise<DispatchResponse | null> {
+    const text = (promptOverride ?? userMessage.value).trim();
+    if (!text) {
+      errorMessage.value = "请先输入一句话描述你的问题、帖子或出行计划。";
+      return null;
+    }
+    userMessage.value = text;
+    errorMessage.value = null;
+    const mySeq = ++dispatchSeq;
+    orchestrating.value = true;
+    submitting.value = true;
+    try {
+      const sendQuote =
+        routeModeHint.value !== "social" && userDraftPostText.value.trim().length > 0
+          ? userDraftPostText.value.trim()
+          : null;
+      const resp = await apiClient.dispatchRoute({
+        user_message: text,
+        quoted_post_text: sendQuote,
+        mode_hint: routeModeHint.value,
+        decision_id: v5DispatchResult.value?.decision_id ?? null,
+        use_live_llm: false,
+        allow_external_search: false,
+      });
+      if (mySeq !== dispatchSeq) return null;
+      v5DispatchResult.value = resp;
+      return resp;
+    } catch (e) {
+      if (mySeq === dispatchSeq) {
+        errorMessage.value =
+          e instanceof ApiClientError ? e.message : "路由请求失败，请确认后端服务已运行。";
+      }
+      return null;
+    } finally {
+      if (mySeq === dispatchSeq) {
+        orchestrating.value = false;
+        submitting.value = false;
+      }
+    }
+  }
+
+  async function refreshShareCard(shareId: string): Promise<ShareCardPublicView | null> {
+    try {
+      const card = await apiClient.getShareCard(shareId);
+      activeShareCard.value = card;
+      venuePulse.value = card.pulse;
+      return card;
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadVenuePulse(
+    venueId = "yunmicheng",
+    spotId = "east_gate",
+    obsType: ObservationType = "gate_access"
+  ): Promise<void> {
+    try {
+      venuePulse.value = await apiClient.getVenuePulse(venueId, spotId, obsType);
+    } catch {
+      // 后端未开启 v5 路由时静默兜底
+    }
+  }
+
+  async function submitQuickPulse(
+    spotId: string,
+    obsType: ObservationType,
+    obsValue: string
+  ): Promise<boolean> {
+    try {
+      const receipt = await apiClient.submitFieldObservation({
+        venue_id: "yunmicheng",
+        spot_id: spotId,
+        obs_type: obsType,
+        obs_value: obsValue,
+      });
+      venuePulse.value = receipt.pulse;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function generateShareCard(
+    questionType: "gate_access" | "shuttle_wait" | "queue" | "visitor_reg" | "canteen",
+    spotId = "east_gate"
+  ): Promise<ShareCardPublicView | null> {
+    try {
+      const card = await apiClient.createShareCard({
+        decision_id: v5DispatchResult.value?.decision_id ?? null,
+        question_type: questionType,
+        venue_id: "yunmicheng",
+        spot_id: spotId,
+        time_window: "today",
+      });
+      activeShareCard.value = card;
+      venuePulse.value = card.pulse;
+      return card;
+    } catch {
+      return null;
+    }
+  }
+
   function openEvidenceByClaim(claimId: string): void {
     activeDrawerCardId.value = null;
     activeDrawerClaimId.value = claimId;
@@ -964,6 +1113,8 @@ export const usePlanStore = defineStore("plan", () => {
     kgSummary,
     companyIntel,
     routePlan,
+    currentCity,
+    currentDestination,
     purpose,
     arrivalDate,
     arrivalTime,
@@ -976,9 +1127,14 @@ export const usePlanStore = defineStore("plan", () => {
     days,
     tier,
     eligibility,
+    userDraftPostText,
     rawPostText,
     postSource,
     allowRemoteExtract,
+    routeModeHint,
+    v5DispatchResult,
+    venuePulse,
+    activeShareCard,
     planRef,
     revision,
     rulesetVersion,
@@ -1009,6 +1165,11 @@ export const usePlanStore = defineStore("plan", () => {
     loadDemoFixture,
     ensureCatalogLoaded,
     submitIntentOrchestration,
+    dispatchV5Route,
+    refreshShareCard,
+    loadVenuePulse,
+    submitQuickPulse,
+    generateShareCard,
     submitVerifyAndBuild,
     verifySingleCommunityPost,
     triggerRecalculate,

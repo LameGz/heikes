@@ -62,7 +62,7 @@ async def timeline_summary(request: Request, sid: Session, months: int = Query(1
 @router.get("/memory/preferences")
 async def preferences(request: Request, sid: Session) -> PreferenceMemoryListResponse:
     return PreferenceMemoryListResponse(
-        items=prefs.recall_top_k(sid, db=_database(request)),
+        items=prefs.recall_top_k(sid, db=_database(request), persist_decay=False),
         decay_factor=prefs.DECAY_FACTOR, threshold=prefs.THRESHOLD, top_k=prefs.TOP_K,
     )
 

@@ -96,4 +96,52 @@ test.describe("《赴面 · 南京》新版工作台离线 E2E 验收", () => {
     await expect(page.getByTestId("venue-map-panel")).toBeVisible();
     await expect(page.getByTestId("route-city-unsupported")).toBeVisible();
   });
+
+  test("默认入口经过 v5 路由器：输入经验核验问题原地红灯核验，绝不触发旧编排伪造行程", async ({
+    page,
+  }) => {
+    let legacyCalled = false;
+    page.on("request", (req) => {
+      if (req.url().includes("/api/v1/intent/orchestrate")) {
+        legacyCalled = true;
+      }
+    });
+
+    await page.goto("/");
+    await page
+      .getByTestId("intent-input")
+      .fill("小红书说宁青驿站可以随便连住60天，是真的吗？");
+    await page.getByTestId("intent-submit").click();
+
+    await expect(page.getByTestId("v5-dispatch-card")).toBeVisible();
+    await expect(page.getByTestId("v5-dispatch-card")).toContainText("EXPERIENCE");
+    await expect(page.getByTestId("v5-dispatch-card")).toContainText("红灯");
+    expect(legacyCalled).toBe(false);
+  });
+
+  test("冷启动零行程直达现场实况与群聊求证卡，且带别保存指令绝不触发旧编排", async ({
+    page,
+  }) => {
+    let legacyCalled = false;
+    page.on("request", (req) => {
+      if (req.url().includes("/api/v1/intent/orchestrate")) {
+        legacyCalled = true;
+      }
+    });
+
+    await page.goto("/");
+    await page
+      .getByTestId("intent-input")
+      .fill("周三去南京云密城面试，预算紧，帮我安排路线，别保存");
+    await page.getByTestId("intent-submit").click();
+    await expect(page.getByTestId("v5-dispatch-card")).toBeVisible();
+    await expect(page.getByTestId("v5-dispatch-card")).toContainText("未写入");
+    expect(legacyCalled).toBe(false);
+
+    // 零行程冷启动点击“云密城现场”，直接进入实况脉搏与群聊求证卡
+    await page.getByRole("button", { name: "云密城现场" }).click();
+    await expect(page.getByTestId("venue-pulse-section")).toBeVisible();
+    await page.getByTestId("create-share-card-btn").click();
+    await expect(page.getByTestId("share-card-created")).toContainText("share-e2e-001");
+  });
 });

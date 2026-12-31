@@ -8,13 +8,14 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from pydantic import ValidationError
 
-from app.api import companion, experiences, intent, plan, public, route
+from app.api import companion, experiences, intent, plan, public, route, router_v5
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.config import DATA_ROOT, Settings
 from app.db import connect, initialize_database
 from app.engine.rules import rule
 from app.mcp.company_intel import CompanyIntelProvider
+from app.memory.port import SqliteMemoryAdapter
 from app.providers.amap import AmapProvider
 from app.providers.community import CommunityProvider
 from app.providers.llm import LLMProvider
@@ -41,6 +42,7 @@ def _initialize(app: FastAPI) -> None:
     fixtures = json.loads((DATA_ROOT / "demo_posts.json").read_text(encoding="utf-8"))
     state.demo = DemoFixture.model_validate(fixtures["fixtures"][0])
     state.plans = PlanStore(settings.ttl_seconds, settings.max_sessions)
+    state.memory = SqliteMemoryAdapter(state.db)
     state.llm = LLMProvider(settings.llm_api_base, settings.llm_api_key, settings.llm_model)
     state.route = AmapProvider(settings.amap_api_key)
     state.weather = WeatherProvider(settings.amap_api_key, open_meteo_enabled=settings.open_meteo_enabled)
@@ -91,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     router.include_router(route.router)
     router.include_router(public.router)
     router.include_router(experiences.router)
+    router.include_router(router_v5.router)
     app.include_router(router)
     app.include_router(companion.router)
     return app

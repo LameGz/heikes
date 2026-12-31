@@ -49,12 +49,12 @@ export interface Eligibility {
 }
 
 export interface VisitContext {
-  city: "nanjing";
+  city: string;
   purpose: Purpose;
   arrival_at: string;
   event_at: string;
   boarding_at: string | null;
-  destination: "yunmicheng";
+  destination: "yunmicheng" | null;
   arrival_hub: string | null;
   needs_lodging: boolean;
   check_in: string | null;
@@ -608,4 +608,145 @@ export interface HealthResponse {
     rules: number;
   };
   providers?: Record<string, unknown>;
+}
+
+// ===== MVP v5 路由器、场点实况脉搏与隐私隔离群聊求证卡 =====
+
+export type PrimaryRoute = "POLICY" | "EXPERIENCE" | "SOCIAL" | "GUIDE";
+export type RouteModeHint = "auto" | "verify" | "policy" | "social" | "guide";
+export type ObservationType =
+  | "queue"
+  | "shuttle_wait"
+  | "gate_access"
+  | "visitor_reg"
+  | "canteen"
+  | "lodging_exp";
+export type ObservationStatus =
+  | "reported"
+  | "corroborated"
+  | "disputed"
+  | "confirmed"
+  | "stale"
+  | "revoked";
+
+export interface FieldPulseSummary {
+  venue_id: string;
+  spot_id: string;
+  obs_type: ObservationType;
+  status: ObservationStatus;
+  total_valid: number;
+  independent_sources: number;
+  leading_value: string | null;
+  leading_count: number;
+  dissent_count: number;
+  breakdown: Record<string, number>;
+  latest_observed_at: string | null;
+  freshness_window_minutes: number;
+  summary_text: string;
+  disclaimer: string;
+}
+
+export interface RuleEvidenceItem {
+  claim_id: string;
+  quote: string;
+  kind: string;
+  fact: Fact;
+  fit: Fit;
+  ad: Ad;
+  light: Light;
+  reasons: string[];
+  action: string;
+  evidence: string[];
+}
+
+export interface DispatchRequest {
+  user_message: string;
+  quoted_post_text?: string | null;
+  mode_hint?: RouteModeHint;
+  decision_id?: string | null;
+  override_context?: VisitContext | null;
+  save_episode?: boolean;
+  use_live_llm?: boolean;
+  allow_external_search?: boolean;
+}
+
+export interface DispatchResponse {
+  decision_id: string;
+  input_revision: number;
+  result_revision: number;
+  ruleset_version: string;
+  headline: string;
+  direct_answer: string;
+  route: {
+    primary_route: PrimaryRoute;
+    control_action: string;
+    response_mode: string;
+    capabilities: Record<string, string>;
+    reasons: string[];
+  };
+  evidence: {
+    l1_rules: RuleEvidenceItem[];
+    l2_field_pulse: FieldPulseSummary[];
+    l3_public_clues: {
+      title: string;
+      url: string;
+      site_name: string;
+      snippet: string;
+      category: string;
+      verified_official: boolean;
+    }[];
+    ad_warnings: string[];
+  };
+  policy_facts: {
+    rule_id: string;
+    title: string;
+    status: string;
+    summary: string;
+    evidence: string[];
+    sources: { title: string; url: string }[];
+  }[];
+  suggested_actions: string[];
+  executed_nodes: string[];
+  latency_ms: number;
+  plan?: PlanResponse | null;
+  route_plan?: RoutePlan | null;
+}
+
+export interface FieldObservationInput {
+  venue_id?: string;
+  spot_id?: string;
+  obs_type: ObservationType;
+  obs_value: string;
+  wait_bucket?: "lt_5m" | "5_15m" | "15_30m" | "gt_30m" | null;
+  visitor_type?: "general" | "with_invite" | "with_qr" | "other";
+}
+
+export interface FieldObservationReceipt {
+  observation_id: string;
+  deduplicated: boolean;
+  status: ObservationStatus;
+  expires_at: string;
+  pulse: FieldPulseSummary;
+}
+
+export interface ShareCardCreateInput {
+  decision_id?: string | null;
+  question_type: "gate_access" | "shuttle_wait" | "queue" | "visitor_reg" | "canteen";
+  venue_id?: string;
+  spot_id?: string;
+  time_window?: string;
+  ttl_hours?: number;
+}
+
+export interface ShareCardPublicView {
+  share_id: string;
+  question_type: string;
+  venue_id: string;
+  spot_id: string;
+  time_window: string;
+  question_text: string;
+  answer_options: { value: string; label: string }[];
+  status: "open" | "closed" | "expired";
+  expires_at: string;
+  pulse: FieldPulseSummary;
 }
