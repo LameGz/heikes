@@ -24,11 +24,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/v5_hero_router_verify.png" alt="赴面 MVP v5 首页默认路由实拍：输入小红书60天连住谣言，17.97ms 原地红灯冲突核验且绝不创建虚假行程" width="100%">
+  <img src="docs/assets/v5_hero_compare.png" alt="旧版编排与赴面 MVP v5 对比：同一句小红书60天连住谣言，旧版误建行程算出一万八预算，v5 18ms 原地红灯拦截且严格零写入" width="100%">
 </p>
 
 <p align="center">
-  <sub>本机离线全栈实拍（<code>FUMIAN_OFFLINE=1</code>，未调用任何外部模型）：输入「小红书说宁青驿站可以随便连住60天，是真的吗？」，Stage 0 将网帖锁定为第三方引文，路由直入 <code>EXPERIENCE</code>，17.97 ms 返回 L1 红灯冲突与官方额度依据，行程表与偏好库严格零写入。</sub>
+  <sub>左：Phase 0 对抗审计中复现的旧版 v4.2 真实翻车现场（把网帖 60 天写成本人行程草稿，硬算出 ¥18,955 预算）。右：赴面 MVP v5 本机离线全栈实拍（<code>FUMIAN_OFFLINE=1</code>）——Stage 0 将网帖锁定为第三方引文，路由直入 <code>EXPERIENCE</code>，约 18 ms 原地红灯拦截并给出官方额度依据，<code>visit_episode = 0</code>、预算 0 污染。</sub>
 </p>
 
 ---
@@ -74,28 +74,29 @@
 
 ## 效果展示：真实路由、现场求证与行动工作台
 
-### 双轨轻社交：场点实况脉搏（Venue Pulse）+ 隐私隔离群聊求证卡
+### 全链路工作台四屏实拍：核验抽屉、地铁接驳、预算试算与总览
 
-低频工具做冷启动社区最容易死在“站内没人发帖”。赴面把社交拆成两条零负担通道：站内 1 秒枚举打卡聚合 6 态实况；没人打卡时直接点「生成群聊求证卡」，复制短链丢进面试/考点群，群友免登录 1 秒点答，结果实时回流到提问者看板。
+当用户从原帖核验升级进入完整攻略（`GUIDE`）或直接规划南京行程，系统将官方依据抽屉、地铁/接驳图谱、可调价预算单与总览行动卡拆成四个清晰视图（全部由本机离线 FastAPI + Vue 3 实时渲染）：
 
 <p align="center">
-  <img src="docs/assets/v5_social_pulse_share.png" alt="左：云密城现场实况脉搏与一键生成脱敏求证卡；右：群友打开 /?share=<id> 看到的免登录 1 秒答复页" width="100%">
+  <img src="docs/assets/v5_four_routes_showcase.png" alt="赴面 MVP v5 全链路工作台四屏实拍：01 经验核验与官方依据抽屉、02 地铁骨架与天隆寺免费接驳、03 赴面预算与宁青驿站试算、04 全量排查总览" width="100%">
+</p>
+
+- **① 经验核验与官方依据抽屉**：每条断言按 Unicode 码点高亮原文并附官方原链抽屉（宁青驿站额度折算 / 原 1000 元面试补贴停发公告）。
+- **② 地铁骨架与天隆寺免费接驳**：南京南站 → 天隆寺 → 云密城逐站里程与换乘提示，按官方工作日历独立判断是否可考虑接驳。
+- **③ 赴面预算单与宁青驿站一键试算**：往返交通、食宿、应急项均可调价，一键对比获批宁青驿站省费空间（示例省 ¥480、实付参考 ¥431），绝不预扣未批补贴。
+- **④ 全量排查总览与行动卡**：一屏汇聚结论、天气穿搭、住宿政策边界与周边实惠吃住，支持导出 Markdown 赴面卡与 `.ics` 日历。
+
+### 低频冷启动双轨轻社交闭环：1 秒打卡 → 群聊点答 → 实时印证
+
+低频工具做冷启动社区最容易死在“站内没人发帖”。下图为本机真实双会话连续实测（提问者主窗口 + 无 Cookie 匿名群友窗口），展示状态从 `REPORTED` 实时跃迁至 `CORROBORATED` 的完整闭环：
+
+<p align="center">
+  <img src="docs/assets/v5_social_loop_triptych.png" alt="双轨轻社交闭环三联实拍：站内1秒打卡并生成脱敏求证卡，匿名群友打开短链1秒点答，提问者端实时聚合跃迁为 CORROBORATED" width="100%">
 </p>
 
 <p align="center">
-  <sub>本机离线全栈实拍。左：零行程冷启动直达「云密城现场」，查看 6 态实况脉搏并生成脱敏求证卡（<code>/?share=WmDZNEDSQVI6vQYH</code>）。右：无 Cookie 匿名窗口打开短链看到的群友答复页——字段全枚举白名单化，物理不含提问者姓名、公司、岗位或个人行程。</sub>
-</p>
-
-### 完整到访行动工作台：政策依据、路线骨架与赴面预算
-
-当用户确认进入完整攻略（`GUIDE`）或升级到完整工作台，系统汇总南京官方政策原链、地铁与天隆寺免费接驳核验、赴面花销预算单（支持一键试算宁青驿站省费，绝不预扣未确认补贴）、周边吃住与可导出的 Markdown 赴面卡 / `.ics` 日历：
-
-<p align="center">
-  <img src="docs/assets/v5_workbench_overview.png" alt="赴面南京完整到访工作台实拍：综合排查结论、天气卡、宁青驿站政策依据与周边吃住建议" width="100%">
-</p>
-
-<p align="center">
-  <sub>本机离线全栈实拍（<code>FUMIAN_OFFLINE=1</code>）：中兴通讯南京研发中心算法岗面试示例，展示已核验的南京市级住宿与补贴整合依据、地铁/预算快捷入口与园区实惠吃住提示。</sub>
+  <sub>本机真实双会话实拍。① 零行程冷启动直达「云密城现场」，1 秒打卡并生成脱敏短链；② 无 Cookie 匿名群友打开 <code>/?share=&lt;id&gt;</code>（物理不含姓名、公司或行程），1 秒点答即时提交；③ 提问者刷新后实时聚合为 <code>CORROBORATED（有效观察 2 条 · 独立来源 2）</code>，若出现相反实测则显式标记 <code>DISPUTED</code>。</sub>
 </p>
 
 ---
@@ -170,6 +171,10 @@
 ## 嵌入式自托管 Mem0 记忆引擎
 
 业务路由、对话助手、偏好管理、跨月复盘与亲历反馈全部通过 [port.py](backend/app/memory/port.py) 的 `MemoryPort` 窄接口解耦，默认零依赖使用 `SqliteMemoryAdapter`，并内置生产加固版 **`Mem0MemoryAdapter`**（[mem0_adapter.py](backend/app/memory/mem0_adapter.py)），**无需单独部署 Docker 或独立向量库服务**：
+
+<p align="center">
+  <img src="docs/assets/v5_mem0_architecture.png" alt="嵌入式自托管 Mem0 架构展板：全入口 Stage 0 守卫、全链路出站安全闸门、SQLite 单一事实源 + 本地 Qdrant on_disk=True + Outbox 可靠删除队列" width="100%">
+</p>
 
 - **SQLite 单一事实源 + 本地持久化 Qdrant 索引**：SQLite 始终持有偏好与行程真相；Mem0 配置本地 Qdrant 显式开启 `on_disk=True` 并将依赖收紧到 `mem0ai>=1.0.10,<2`（规避旧版 SDK 启动时 `shutil.rmtree(path)` 误删风险），退出时 `lifespan` 自动调用 `close()` 释放 Windows 本地文件锁。
 - **Outbox 删除队列与 100 条截断免疫**：通过本地 `mem0_sync_map` 维护 `(owner_session, kind, local_id) -> mem0_id` 与 `pending_delete` 状态——删除失败时保留待删记录、恢复后自动重试清除；既彻底杜绝故障恢复后的双库状态分裂与清空复活，又绕开真实 SDK `get_all(limit=100)` 截断；语义重排先拉取该用户全部活跃偏好再排序截断，不提前丢候选。
