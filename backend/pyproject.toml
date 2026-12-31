@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 graph = ["langgraph>=1,<2"]
+mem0 = ["mem0ai>=1.0.10,<2", "qdrant-client>=1.12,<2"]
 mcp = []  # 兼容原有安装入口，HTTP 社区客户端已需要 SDK。
 test = [
     "pytest>=8,<10",

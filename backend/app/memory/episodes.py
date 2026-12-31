@@ -276,7 +276,13 @@ def _recap(month: str, rows: list[sqlite3.Row]) -> MonthlyRecap:
                         purposes=purposes, total_budget=budget, highlight=f"{text}，预算合计 {budget} 元。")
 
 
-def timeline_summary(owner: str, months: int, *, db: preferences.Database) -> TimelineSummary:
+def timeline_summary(
+    owner: str,
+    months: int,
+    *,
+    db: preferences.Database,
+    preferences_override: list[str] | None = None,
+) -> TimelineSummary:
     today = datetime.now(SHANGHAI).date()
     year, month = divmod(today.year * 12 + today.month - min(12, max(1, months)), 12)
     start = f"{year:04d}-{month + 1:02d}"
@@ -287,7 +293,11 @@ def timeline_summary(owner: str, months: int, *, db: preferences.Database) -> Ti
             FROM visit_episode WHERE owner_session=? AND month_key BETWEEN ? AND ? AND episode_status!='draft'
             ORDER BY month_key DESC, event_date DESC, rowid DESC
         """, (owner, start, end)).fetchall()
-        prefs = [item.content for item in preferences.recall_top_k(owner, db=conn, persist_decay=False)]
+        prefs = (
+            list(preferences_override)
+            if preferences_override is not None
+            else [item.content for item in preferences.recall_top_k(owner, db=conn, persist_decay=False)]
+        )
     recaps = [_recap(key, list(group)) for key, group in groupby(rows, lambda r: r["month_key"])]
     summary = "所选月份还没有行程记录，规划行程或补录后即可复盘。"
     preparation = "下月先列出目标公司或活动，逐一核对报名截止日和到场时间。"

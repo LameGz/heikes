@@ -24,10 +24,12 @@ from app.engine.summary import synthesize_hybrid_summary
 from app.engine.transit_graph import build_route_plan
 from app.engine.verify import Routes
 from app.mcp.company_intel import FOCUS, directory_intel
-from app.memory.episodes import EpisodeKnowledge, PREPARATION, recall_similar_episodes, record_episode, routing_history
-from app.memory.preferences import recall_top_k, safe_memory_fields
+from app.memory.episodes import EpisodeKnowledge, PREPARATION, routing_history
+from app.memory.port import MemoryPort, SqliteMemoryAdapter
+from app.memory.preferences import safe_memory_fields
 from app.privacy.redaction import mask_pii
 from app.providers.weather import event_observation
+from app.router.partitioner import partition_utterance
 from app.schemas.cards import PlanResponse
 from app.schemas.companion import BudgetEstimateRequest, BudgetSummary, EpisodeInput, RecalledMemory
 from app.schemas.intent import (
@@ -57,6 +59,7 @@ class VisitGraphState(TypedDict, total=False):
     clarification: ClarificationPrompt | None
     episode_id: str
     general_confirmed: bool
+    no_save: bool
     recalled_memories: list[RecalledMemory]
     preferences: list[str]
     role_prep_brief: RolePrepBrief | None
@@ -91,13 +94,26 @@ def _step(name, label, started, status, detail) -> RoutingStep:
                        duration_ms=round(1000 * (perf_counter() - started), 3))
 
 
+def _memory(services: State) -> MemoryPort:
+    mem = getattr(services, "memory", None)
+    return mem if mem is not None else SqliteMemoryAdapter(services.db)
+
+
 async def intent_router_node(state: VisitGraphState):
     started = perf_counter()
     body, services = state["body"], state["services"]
     owner = state["owner"]
+    part = partition_utterance(body.user_message, body.custom_post_text)
+    no_save = (
+        "no_save" in part.control_flags
+        or "no_memory_learn" in part.control_flags
+        or part.is_hypothetical
+        or part.for_other_person
+    )
     current, history = routing_history(owner, episode_id=body.episode_id, db=services.db)
     previous = services.plans.episode_plan(owner, body.episode_id) if current and body.episode_id else None
-    preferences = [m.content for m in recall_top_k(owner, db=services.db)]
+    # 严禁将原始用户输入直接传给外部语义检索；此处仅做本地高权偏好只读召回
+    preferences = [m.content for m in _memory(services).recall_preferences(owner)]
     intent = await route_intent(body, services.llm, services.demo.context, datetime.now(SHANGHAI).date(),
                                 current=current, history=history,
                                 previous_context=previous.context if previous else None,
@@ -114,14 +130,15 @@ async def intent_router_node(state: VisitGraphState):
     choices.sort(key=lambda row: row["episode_status"] != "completed_feedback")
     prompt = clarification_for(intent, choices, preferences, general_confirmed=confirmed)
     return {"intent": intent, "catalog": services.catalogs.get_active_catalog(), "intent_step": first,
-            "preferences": preferences, "clarification": prompt, "general_confirmed": confirmed}
+            "preferences": preferences, "clarification": prompt, "general_confirmed": confirmed,
+            "no_save": no_save}
 
 
 async def memory_recall_node(state: VisitGraphState):
-    intent, owner, db = state["intent"], state["owner"], state["services"].db
-    episodes = recall_similar_episodes(
+    intent, owner = state["intent"], state["owner"]
+    episodes = _memory(state["services"]).recall_episodes(
         owner, event_date=intent.context.event_at.date(), purpose=intent.purpose,
-        target_company=intent.target_company, target_role=intent.target_role, db=db,
+        target_company=intent.target_company, target_role=intent.target_role,
         city=intent.requested_city, exclude_episode_id=state["body"].episode_id,
     )
     return {"recalled_memories": episodes}
@@ -343,6 +360,8 @@ def _visit_lesson(state: VisitGraphState, budget: BudgetSummary | None) -> str:
 
 
 async def memory_episode_node(state: VisitGraphState):
+    if state.get("no_save"):
+        return {"episode_id": state["body"].episode_id or ""}
     intent = state["intent"]
     ctx = intent.context
     budget = estimate_visit_budget(BudgetEstimateRequest(
@@ -363,9 +382,12 @@ async def memory_episode_node(state: VisitGraphState):
     )
     prompt = state["clarification"]
     draft = prompt is not None and prompt.missing_slot in ("city", "company")
-    receipt = record_episode(state["owner"], entry, episode_id=state["body"].episode_id,
-                             episode_status="draft" if draft else "planned",
-                             knowledge=knowledge, db=state["services"].db)
+    receipt = _memory(state["services"]).record_episode(
+        state["owner"], entry, episode_id=state["body"].episode_id,
+        episode_status="draft" if draft else "planned", knowledge=knowledge,
+    )
+    if receipt is None:
+        return {"episode_id": state["body"].episode_id or ""}
     state["services"].plans.bind_episode(state["session"], receipt.episode_id,
                                          general_confirmed=state["general_confirmed"],
                                          hotel_self_booked=intent.hotel_self_booked)

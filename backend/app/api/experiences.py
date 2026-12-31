@@ -40,11 +40,16 @@ async def rate_experience(body: RatingInput, request: Request) -> RatingReceipt:
         raise ServiceError("INVALID_EXPERIENCE", "comment")
     safe, redacted = _safe_experience(text, "comment") if text else (None, False)
     db, owner = request.app.state.db, request.state.owner_session
+    attached = False
     with db:
         receipt = rate(db, owner_session=owner, venue=body.venue, target_type=body.target_type,
                        target_id=target, vote=body.vote, safe_comment=safe, pii_redacted=redacted)
         if safe and not redacted:
-            attach_feedback_to_episode(owner, body.episode_id, body.target_type, body.vote, safe, db=db)
+            attached = attach_feedback_to_episode(owner, body.episode_id, body.target_type, body.vote, safe, db=db)
+    if attached:
+        mem = getattr(request.app.state, "memory", None)
+        if mem is not None and hasattr(mem, "mirror_episode_by_id"):
+            mem.mirror_episode_by_id(owner, body.episode_id)
     return receipt
 
 

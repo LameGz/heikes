@@ -41,4 +41,10 @@ async def health(request: Request) -> HealthResponse:
     active = state.db.execute("SELECT version FROM catalog WHERE active = 1").fetchone()
     if not active or active["version"] != state.catalogs.get_active_catalog().version:
         raise ServiceError("CATALOG_UNAVAILABLE")
-    return HealthResponse(ruleset_version=active["version"], providers=state.last_probes)
+    mem = getattr(state, "memory", None)
+    mem_backend = getattr(mem, "backend_name", "sqlite")
+    return HealthResponse(
+        ruleset_version=active["version"],
+        providers=state.last_probes,
+        memory_backend=mem_backend,
+    )

@@ -428,7 +428,7 @@ def classify_route(partition: PartitionResult, body: DispatchRequest) -> RouteDe
 
     no_save = "no_save" in partition.control_flags or partition.is_hypothetical or partition.for_other_person
     no_learn = no_save or "no_memory_learn" in partition.control_flags
-    allow_episode_write = bool(body.save_episode and wants_guide and not no_save)
+    allow_episode_write = bool(body.save_episode and wants_guide and not no_learn)
     allow_memory_learn = bool(not no_learn and partition.user_fact_text.strip() and wants_guide)
 
     fast_path = not ext_search and "weather" not in allowed_tools and len(tasks) <= 2

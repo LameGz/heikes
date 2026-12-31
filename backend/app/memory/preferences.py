@@ -51,9 +51,27 @@ _IDENTITY = re.compile(
     r"\s*[:：]?\s*(?:[a-zA-Z]+(?: [a-zA-Z]+)*|[\u4e00-\u9fff·]{1,24})"
 )
 _CONTACT = re.compile(r"电话|手机|微信|加微|(?:^|\W)(?:vx|wx|wechat|weixin|qq)(?:号|id|\W)|wxid_", re.I)
+_SURNAMES = (
+    r"(?:欧阳|司马|上官|诸葛|东方|皇甫|"
+    r"[赵钱孙李吴郑王冯陈褚卫蒋沈韩杨朱秦许何吕张刘徐黄林胡郭马罗梁宋谢唐邓曹彭曾肖田董袁潘杜戴程蔡范汪陆丁任姚叶余钟高苏龚]|"
+    r"周(?![一二三四五六日末]))"
+)
+_NON_PERSON_AFTER_SURNAME = (
+    r"高铁|高校|高峰|高速|高德|高新|高频|高价|高性|高档|"
+    r"苏州|徐州|沈阳|郑州|黄山|黄河|马路|马上|林荫|金山|金融|金陵|"
+    r"白领|白天|白色|田野|方案|方便|方向|方法|方式|程序|程度|进程|行程|钟楼|钟山|"
+    r"周[一二三四五六日末边围期]|孙中山"
+)
 _SIGNATURE = re.compile(
-    r"(?:^|[,、。:;])(?:[赵钱孙李吴郑王冯陈褚卫蒋沈韩杨朱秦许何吕张刘徐黄林胡郭马罗梁宋谢唐邓曹彭曾肖田董袁潘杜戴程蔡范汪陆丁任姚叶余钟高苏龚]"
-    r"|周(?![一二三四五六日末])|欧阳|司马|上官)[\u4e00-\u9fff]{1,2}(?:$|[,、。:;]|喜欢|偏好|习惯|想住|优先)"
+    rf"(?:^|[,、。:;])(?!{_NON_PERSON_AFTER_SURNAME}){_SURNAMES}[\u4e00-\u9fff]{{1,2}}"
+    rf"(?:$|[,、。:;]|喜欢|偏好|习惯|想住|优先|建议|推荐|说|提到|告诉|提醒|一起|去|到|住|吃)"
+)
+_ROLE_NAME = re.compile(
+    rf"(?:同事|朋友|同学|室友|学长|学姐|学弟|学妹|师兄|师姐|老师|导师|面试官|HR|经理|主管|老板|联系人|介绍人|作者|博主|楼主|网友)\s*(?!{_NON_PERSON_AFTER_SURNAME}){_SURNAMES}[\u4e00-\u9fff]{{1,2}}"
+    rf"|(?:^|[,、。:;])(?:小|老){_SURNAMES}(?=[说提建告发带给去住喜偏习想优,、。:;]|$)"
+    rf"|{_SURNAMES}(?:先生|女士|小姐|经理|主管|老师|导师|同学|同事|师兄|师姐|学长|学姐|总|工)(?=[说提建告发带给去住喜偏习想优的,、。:;]|$)"
+    rf"|(?:和|跟|与|同|陪|约|替)\s*(?!{_NON_PERSON_AFTER_SURNAME}){_SURNAMES}[\u4e00-\u9fff]{{1,2}}(?=[一起去到住吃聊玩说看面考参来走,、。:;]|$)"
+    rf"|(?!{_NON_PERSON_AFTER_SURNAME}){_SURNAMES}(?:小|大|阿)[\u4e00-\u9fff]"
 )
 
 
@@ -64,15 +82,24 @@ def redact_text(text: str) -> str:
 
 def extract_preferences_from_text(text: str) -> list[PreferenceMemoryAddRequest]:
     clean = re.sub(r"\s+", "", redact_text(text).translate(FULLWIDTH))
+    # 逐子句判断：以问号结尾的疑问子句（如“我喜欢地铁？”）不得被误学为确定偏好
+    clauses = re.findall(r"[^,。!?;；\n]+[?？]?", clean)
     results = []
-    for category, label, pattern in _RULES:
-        for match in re.finditer(pattern, clean):
-            if _NEGATIVE.search(clean[:match.start()]):
+    seen_labels: set[str] = set()
+    for clause in clauses:
+        if clause.endswith(("?", "？")):
+            continue
+        for category, label, pattern in _RULES:
+            if label in seen_labels:
                 continue
-            if clean[match.end():].startswith(("吗", "是否", "是什么")):
-                continue
-            results.append(PreferenceMemoryAddRequest(content=label, category=category))
-            break
+            for match in re.finditer(pattern, clause):
+                if _NEGATIVE.search(clause[:match.start()]):
+                    continue
+                if re.match(r"^(?:吗|么|是否|是什么)", clause[match.end():]):
+                    continue
+                results.append(PreferenceMemoryAddRequest(content=label, category=category))
+                seen_labels.add(label)
+                break
     return results
 
 
@@ -89,8 +116,8 @@ def safe_memory_fields(*fields: str) -> bool:
         view = re.sub(r"[\s\u200b-\u200f\ufeff]+", "", value.translate(FULLWIDTH))
         if not view or redact_text(view) != view or _CONTACT.search(view) or "\0" in view:
             return False
-        # 拒绝没有语境的姓名和夹在偏好前后的署名。
-        if _SIGNATURE.search(view) or re.fullmatch(r"[A-Z][a-z]+(?: [A-Z][a-z]+)+", value):
+        # 拒绝没有语境的姓名、夹在偏好前后的署名以及“同事王小明/王老师”等第三方实名。
+        if _SIGNATURE.search(view) or _ROLE_NAME.search(view) or re.fullmatch(r"[A-Z][a-z]+(?: [A-Z][a-z]+)+", value):
             return False
         if re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{5,19}", view) and re.search(r"\d", view):
             return False

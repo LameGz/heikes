@@ -161,6 +161,7 @@ async def dispatch_request(
     route = classify_route(partition, body)
     no_persist = (
         "no_save" in partition.control_flags
+        or "no_memory_learn" in partition.control_flags
         or partition.is_hypothetical
         or partition.for_other_person
     )
@@ -430,8 +431,11 @@ async def dispatch_request(
                 shuttle_active = plan.cards.interview_day.travel[0].code == "SHUTTLE_CANDIDATE"
                 route_plan = build_route_plan(ctx.arrival_hub, shuttle_active, catalog)
 
-            # 记忆只读召回（MemoryPort 解耦）+ 权限受控的 DecisionDiff（绝不篡改基准预算！）
-            prefs = mem.recall_preferences(owner)
+            # 记忆只读召回（MemoryPort 解耦：禁存模式零外发，正常模式仅用结构化场景字段检索，绝不外发原始自由文本）
+            pref_query = "" if no_persist else " ".join(
+                filter(None, (route.scope.city, route.scope.venue_id, route.scope.purpose, route.scope.target_company, route.scope.target_role))
+            )
+            prefs = mem.recall_preferences(owner, query=pref_query)
             pref_labels = {p.content for p in prefs}
             if "预算敏感" in pref_labels and ctx.needs_lodging and route.scope.city == "南京":
                 decision_diffs.append(DecisionDiff(

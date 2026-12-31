@@ -11,7 +11,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.engine.budget import estimate_visit_budget
 from app.memory import episodes, preferences as prefs
+from app.memory.port import MemoryPort, SqliteMemoryAdapter
 from app.providers.transport import private_request
+from app.router.partitioner import partition_utterance
 from app.schemas.companion import (
     BudgetEstimateRequest, BudgetSummary, PlanChatRequest, PlanChatResponse,
     EpisodeInput, EpisodeReceipt, TimelineSummary,
@@ -44,6 +46,13 @@ def _database(request: Request) -> prefs.Database:
     return db if db is not None else prefs.database_path(_settings(request))
 
 
+def _memory(request: Request) -> MemoryPort:
+    mem = getattr(request.app.state, "memory", None)
+    if mem is not None:
+        return mem
+    return SqliteMemoryAdapter(_database(request))
+
+
 @router.post("/budget/estimate")
 async def budget(body: BudgetEstimateRequest) -> BudgetSummary:
     return estimate_visit_budget(body)
@@ -51,25 +60,39 @@ async def budget(body: BudgetEstimateRequest) -> BudgetSummary:
 
 @router.post("/memory/episodes", status_code=201)
 async def add_episode(body: EpisodeInput, request: Request, sid: Session) -> EpisodeReceipt:
-    return episodes.record_episode(sid, body, db=_database(request))
+    if body.reusable_lesson and body.reusable_lesson.strip():
+        part = partition_utterance(body.reusable_lesson)
+        if (
+            "no_save" in part.control_flags
+            or "no_memory_learn" in part.control_flags
+            or part.is_hypothetical
+            or part.for_other_person
+            or bool(part.attributed_claim_text)
+        ):
+            raise HTTPException(422, "经验内容包含禁止保存、假设、代查或网帖引文指令，已拒绝保存。")
+    receipt = _memory(request).record_episode(sid, body)
+    if receipt is None:
+        raise HTTPException(503, "记忆模块当前处于禁用状态。")
+    return receipt
 
 
 @router.get("/memory/timeline-summary")
 async def timeline_summary(request: Request, sid: Session, months: int = Query(12, ge=1, le=12)) -> TimelineSummary:
-    return episodes.timeline_summary(sid, months, db=_database(request))
+    pref_labels = [item.content for item in _memory(request).recall_preferences(sid)]
+    return episodes.timeline_summary(sid, months, db=_database(request), preferences_override=pref_labels)
 
 
 @router.get("/memory/preferences")
 async def preferences(request: Request, sid: Session) -> PreferenceMemoryListResponse:
     return PreferenceMemoryListResponse(
-        items=prefs.recall_top_k(sid, db=_database(request), persist_decay=False),
+        items=_memory(request).recall_preferences(sid),
         decay_factor=prefs.DECAY_FACTOR, threshold=prefs.THRESHOLD, top_k=prefs.TOP_K,
     )
 
 
 @router.post("/memory/preferences", status_code=201)
 async def remember(body: PreferenceMemoryAddRequest, request: Request, sid: Session) -> PreferenceMemoryItem:
-    item = prefs.add_memory(sid, body.content, body.category, body.weight, db=_database(request))
+    item = _memory(request).add_preference(sid, body.content, body.category, body.weight)
     if item is None:
         raise HTTPException(422, "请只填写偏好，去掉姓名和联系方式，权重至少为 4。")
     return item
@@ -77,14 +100,14 @@ async def remember(body: PreferenceMemoryAddRequest, request: Request, sid: Sess
 
 @router.delete("/memory/preferences/{memory_id}")
 async def forget(memory_id: str, request: Request, sid: Session) -> dict[str, int]:
-    if not prefs.delete_memory(sid, memory_id, db=_database(request)):
+    if not _memory(request).delete_preference(sid, memory_id):
         raise HTTPException(404, "未找到这条偏好。")
     return {"deleted": 1}
 
 
 @router.delete("/memory/preferences")
 async def forget_all(request: Request, sid: Session) -> dict[str, int]:
-    return {"deleted": prefs.clear_memories(sid, db=_database(request))}
+    return {"deleted": _memory(request).clear_preferences(sid)}
 
 
 _REPLAN = re.compile(
@@ -256,7 +279,20 @@ def _local_reply(body: PlanChatRequest, memories: list[str], replan: bool) -> st
 
 @router.post("/plan/chat")
 async def chat(body: PlanChatRequest, request: Request, sid: Session) -> PlanChatResponse:
-    recalled = prefs.recall_top_k(sid, db=_database(request), learn_from=body.message)
+    part = partition_utterance(body.message)
+    mem = _memory(request)
+    no_learn = (
+        "no_save" in part.control_flags
+        or "no_memory_learn" in part.control_flags
+        or part.is_hypothetical
+        or part.for_other_person
+    )
+    if no_learn:
+        # 禁存/假设/代查场景：严格本地只读召回，绝不将原话外发到外部向量检索！
+        recalled = mem.recall_preferences(sid)
+    else:
+        # 仅从 Stage 0 确认的本人肯定事实中学习偏好，物理隔离第三方引文与纯疑问句
+        recalled = mem.learn_preferences(sid, part.user_fact_text)
     memories = [item.content for item in recalled]
     replan = _suggest_replan(body.message)
     live = await _live_reply(body, memories, _settings(request)) if body.use_live_llm else None

@@ -15,7 +15,7 @@ from app.config import DATA_ROOT, Settings
 from app.db import connect, initialize_database
 from app.engine.rules import rule
 from app.mcp.company_intel import CompanyIntelProvider
-from app.memory.port import SqliteMemoryAdapter
+from app.memory.mem0_adapter import create_memory_adapter
 from app.providers.amap import AmapProvider
 from app.providers.community import CommunityProvider
 from app.providers.llm import LLMProvider
@@ -42,7 +42,7 @@ def _initialize(app: FastAPI) -> None:
     fixtures = json.loads((DATA_ROOT / "demo_posts.json").read_text(encoding="utf-8"))
     state.demo = DemoFixture.model_validate(fixtures["fixtures"][0])
     state.plans = PlanStore(settings.ttl_seconds, settings.max_sessions)
-    state.memory = SqliteMemoryAdapter(state.db)
+    state.memory = create_memory_adapter(settings, state.db)
     state.llm = LLMProvider(settings.llm_api_base, settings.llm_api_key, settings.llm_model)
     state.route = AmapProvider(settings.amap_api_key)
     state.weather = WeatherProvider(settings.amap_api_key, open_meteo_enabled=settings.open_meteo_enabled)
@@ -78,6 +78,10 @@ async def lifespan(app: FastAPI):
             expiry_task.cancel()
             with suppress(asyncio.CancelledError):
                 await expiry_task
+        mem = getattr(state, "memory", None)
+        if mem is not None and hasattr(mem, "close"):
+            with suppress(Exception):
+                mem.close()
         if state.db is not None:
             state.db.close()
 

@@ -18,7 +18,7 @@ flowchart TD
     S1 --> R3["SOCIAL L2场点实况脉搏 + 隐私隔离群聊求证卡"]
     S1 --> R4["GUIDE 行动攻略 + 零LLM局部重算（UPDATE）"]
     R1 & R2 & R3 & R4 --> S3["统一三层证据裁定 + 决策权威矩阵"]
-    S3 -->|"MemoryPort 窄接口"| MEM["可插拔记忆层（默认 SQLite 只读零写锁 / 可换 Mem0 等）"]
+    S3 -->|"MemoryPort 窄接口"| MEM["可插拔记忆层（默认 SQLite / 内置嵌入式 Mem0 / Null）"]
 ```
 
 ### 五项不可破坏的工程与产品不变量
@@ -29,7 +29,7 @@ flowchart TD
 4. **低频冷启动可活的社交闭环（隐私隔离）**：
    - **Venue Pulse（场点实况脉搏）**：纯枚举 1 秒打卡，采用 6 态观察机（`reported → corroborated → disputed → confirmed → stale → revoked`）、分类型时效窗（排队 60min、接驳 90min、临时封门 4h、门禁 48h、食堂 7d）、同桶防重去重；管理员正式确认结论带独立 `confirmed_at`，严禁被普通用户多数票或同值重投翻转。
    - **外部群聊求证卡（`ShareRequest`）**：字段全白名单枚举化，物理不含姓名、公司、岗位或个人行程；生成 `/?share=<id>` 短链丢进面试/考点群，群友免登录 1 秒点答即时回流。
-5. **可插拔记忆端口（`MemoryPort`）与决策权限矩阵**：业务路由仅依赖 `backend/app/memory/port.py` 窄接口（默认 `SqliteMemoryAdapter` 已修复读路径写锁，测试与无状态模式支持 `NullMemoryAdapter`），后续可直接接入 Mem0 / Graphiti 等外部记忆引擎；偏好与历史记忆仅允许调整排序和展示 `DecisionDiff`，严禁改写政策资格与基准预算。
+5. **可插拔记忆端口（`MemoryPort`）与嵌入式 Mem0**：业务路由、偏好管理、跨月复盘与对话助手全部通过 `backend/app/memory/port.py` 解耦——默认 `SqliteMemoryAdapter`（零额外依赖、读路径零写锁），内置自托管 **`Mem0MemoryAdapter`**（采用「SQLite 单一事实源 + 本地持久化 Qdrant `on_disk=True` 语义索引」架构，彻底杜绝故障恢复状态分裂与 `get_all` 100 条截断；全链路出站 PII/第三方实名/引流闸门 + 应用层 TTL/衰减过滤 + 自动降级），无状态与测试场景支持 `NullMemoryAdapter`。偏好与历史记忆仅允许调整排序和展示 `DecisionDiff`，严禁改写政策资格与基准预算。
 
 ---
 
@@ -55,11 +55,31 @@ flowchart TD
 cd backend
 cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env（勿提交 .env）
 python -m pip install -e ".[test]"
-python -m pytest -q    # 491 条测试（含 41 条 MVP v5 回归与 40 条严格路由 Golden Eval）
+python -m pytest -q    # 504 条测试（含 13 条嵌入式 Mem0 专项、41 条 MVP v5 回归与 40 条严格路由 Golden Eval）
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 可选进程环境变量（仅从系统环境读取）：`FUMIAN_DB`、`FUMIAN_RATE_LIMIT`、`FUMIAN_OFFLINE`、`FUMIAN_ADMIN_TOKEN`（未配置时 `/social/observations/{id}/confirm` 默认关闭并返回 `403 ADMIN_DISABLED`）。详见 [backend/README.md](backend/README.md)。
+
+#### 可选：一键启用嵌入式自托管 Mem0 记忆引擎
+
+无需启动独立 Docker / 向量数据库服务，Mem0 以嵌入式本地 Qdrant 落盘运行；未安装依赖、处于 `FUMIAN_OFFLINE=1` 或运行时异常时会自动透明回退到 SQLite（可通过 `GET /api/v1/health` 的 `memory_backend` 字段查看当前生效后端）：
+
+```bash
+cd backend
+python -m pip install -e ".[mem0]"
+```
+
+在 `backend/.env` 中配置并重启后端即可生效：
+
+```env
+FUMIAN_MEMORY_BACKEND=mem0
+# 默认复用 LLM_API_BASE / LLM_API_KEY / LLM_MODEL，也可单独配置 MEM0_* 与 MEM0_EMBEDDING_MODEL
+MEM0_EMBEDDING_MODEL=text-embedding-3-small
+MEM0_EMBEDDING_DIMS=1536
+MEM0_TTL_DAYS=90
+MEM0_ENABLE_INFER=0
+```
 
 ### 2. 前端（Vue 3 + TypeScript + Vite + Tailwind CSS v4）
 
@@ -77,8 +97,8 @@ E2E 优先使用 Playwright 自带 Chromium（`npx playwright install chromium`�
 
 ## 演进路线图
 
-- **Phase 0（已完成）**：Stage 0 话语切分、4 路由与能力覆盖矩阵、白名单核验加固、Venue Pulse + 隐私隔离群聊求证卡、SQLite WAL 持久化、`MemoryPort` 端口解耦、491 条后端测试 + 4 条前端 E2E + 对抗式审查 GO 签字。
-- **Phase 1（进行中）**：南京 4 类声明式规则模板（消除硬编码条件）、接入外部成熟记忆组件实现 `MemoryPort`、按需邮箱 Magic Link 账号认领、Provider 统一熔断观测与最小审核后台。
+- **Phase 0（已完成）**：Stage 0 话语切分、4 路由与能力覆盖矩阵、白名单核验加固、Venue Pulse + 隐私隔离群聊求证卡、SQLite WAL 持久化、`MemoryPort` 端口解耦、504 条后端测试 + 4 条前端 E2E + 对抗式审查 GO 签字。
+- **Phase 1（进行中）**：已完成自托管嵌入式 **Mem0** 接入 `MemoryPort`（含本地 Qdrant + PII 闸门 + 时效衰减 + SQLite 自动降级）；下一批推进南京 4 类声明式规则模板、按需邮箱 Magic Link 账号认领、Provider 统一熔断观测与最小审核后台。
 - **Phase 2（规划）**：用第二城市单项政策验收规则模板可移植性 → 3–5 城政策轻扩张、第二高密度园区/活动试点、按数据密度自动涌现同日同行微看板。
 
 更多架构决策与边界约束见 [docs/MVP-V5-ARCHITECTURE.md](docs/MVP-V5-ARCHITECTURE.md)。

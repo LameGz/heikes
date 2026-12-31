@@ -52,6 +52,7 @@ class HealthResponse(M):
     database: Literal["ok"] = "ok"
     ruleset_version: str
     providers: ProviderBundle
+    memory_backend: str = "sqlite"
 
 
 class ErrorDetail(M):
